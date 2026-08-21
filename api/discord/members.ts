@@ -1,4 +1,4 @@
-import { json, type Req, type Res } from "../_lib/http";
+import { json, type Req, type Res } from "../_lib/http.js";
 
 const MOCK = { total: 700, online: 12, source: "mock" };
 

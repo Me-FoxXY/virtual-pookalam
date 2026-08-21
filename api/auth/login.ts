@@ -1,4 +1,4 @@
-import { redirect, baseUrl, json, type Req, type Res } from "../_lib/http";
+import { redirect, baseUrl, json, type Req, type Res } from "../_lib/http.js";
 
 /** GET /api/auth/login — kick off Discord OAuth. */
 export default function handler(req: Req, res: Res): void {

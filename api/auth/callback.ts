@@ -1,6 +1,6 @@
-import { prisma } from "../_lib/prisma";
-import { signSession, COOKIE } from "../_lib/auth";
-import { redirect, baseUrl, query, setCookie, type Req, type Res } from "../_lib/http";
+import { prisma } from "../_lib/prisma.js";
+import { signSession, COOKIE } from "../_lib/auth.js";
+import { redirect, baseUrl, query, setCookie, type Req, type Res } from "../_lib/http.js";
 
 /** GET /api/auth/callback — exchange the OAuth code, upsert the member, set a session cookie. */
 export default async function handler(req: Req, res: Res): Promise<void> {

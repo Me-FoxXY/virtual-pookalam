@@ -1,5 +1,5 @@
 import { SignJWT, jwtVerify } from "jose";
-import { getCookie, type Req } from "./http";
+import { getCookie, type Req } from "./http.js";
 
 export const COOKIE = "atham_session";
 

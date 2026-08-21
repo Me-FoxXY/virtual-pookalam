@@ -1,8 +1,8 @@
-import { prisma } from "./_lib/prisma";
-import { getUser } from "./_lib/auth";
-import { readBody, json, type Req, type Res } from "./_lib/http";
-import { PALETTE_COLORS, type PaletteColor } from "../src/lib/palette";
-import { SECTIONS } from "../src/generated/pookkalam.geometry";
+import { prisma } from "./_lib/prisma.js";
+import { getUser } from "./_lib/auth.js";
+import { readBody, json, type Req, type Res } from "./_lib/http.js";
+import { PALETTE_COLORS, type PaletteColor } from "../src/lib/palette.js";
+import { SECTIONS } from "../src/generated/pookkalam.geometry.js";
 
 // Validate against the generated design — no DB round-trip needed.
 const VALID_IDS = new Set(SECTIONS.map((s) => s.id));

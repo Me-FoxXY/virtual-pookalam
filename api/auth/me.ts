@@ -1,5 +1,5 @@
-import { getUser } from "../_lib/auth";
-import { json, type Req, type Res } from "../_lib/http";
+import { getUser } from "../_lib/auth.js";
+import { json, type Req, type Res } from "../_lib/http.js";
 
 /** GET /api/auth/me — current session user, or 401. */
 export default async function handler(req: Req, res: Res): Promise<void> {

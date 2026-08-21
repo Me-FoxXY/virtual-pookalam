@@ -1,5 +1,5 @@
-import { prisma } from "./_lib/prisma";
-import { json, type Req, type Res } from "./_lib/http";
+import { prisma } from "./_lib/prisma.js";
+import { json, type Req, type Res } from "./_lib/http.js";
 
 /** GET /api/carpet — full painted snapshot (polled by every client). */
 export default async function handler(_req: Req, res: Res): Promise<void> {
