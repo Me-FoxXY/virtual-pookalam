@@ -52,8 +52,8 @@
   --color-onam-pink: #d6006e;
 
   /* ---- Semantic surfaces ---- */
-  --color-canvas: #f5faf4;
-  --color-cream: #f7f4ec;
+  --color-canvas: #fdfbf4;
+  --color-cream: #f9f6ee;
   --color-ink: #0f2a1d;
   --color-ink-soft: #3a5344;
   --color-border: color-mix(in oklab, #123527 8%, transparent);
@@ -92,7 +92,9 @@ html,
 body,
 #root {
   height: 100%;
+  height: 100dvh;
   margin: 0;
+  touch-action: manipulation;
 }
 
 body {

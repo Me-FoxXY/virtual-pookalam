@@ -3,9 +3,41 @@ import { PALETTE, PALETTE_ORDER, type PaletteColor } from "../lib/palette";
 interface Props {
   selected: PaletteColor;
   onSelect: (c: PaletteColor) => void;
+  variant?: "grid" | "horizontal";
 }
 
-export function ColorPalette({ selected, onSelect }: Props) {
+export function ColorPalette({ selected, onSelect, variant = "grid" }: Props) {
+  if (variant === "horizontal") {
+    return (
+      <div className="w-full overflow-x-auto scroll-slim py-1">
+        <div className="flex items-center gap-2 min-w-max px-1">
+          {PALETTE_ORDER.map((c) => {
+            const p = PALETTE[c];
+            const active = c === selected;
+            return (
+              <button
+                key={c}
+                title={p.flower}
+                onClick={() => onSelect(c)}
+                className={`group relative flex items-center gap-2 rounded-full px-3 py-1.5 border transition-all cursor-pointer select-none active:scale-95 ${
+                  active
+                    ? "bg-forest-950 text-white border-forest-900 ring-2 ring-emerald-400 shadow-md scale-105"
+                    : "bg-white/80 text-forest-950 border-forest-950/15 hover:bg-white hover:border-forest-400"
+                }`}
+              >
+                <span
+                  className="size-4 shrink-0 rounded-full ring-1 ring-black/20 shadow-inner"
+                  style={{ backgroundColor: p.hex }}
+                />
+                <span className="text-xs font-bold whitespace-nowrap">{p.flower}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div>
       <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-forest-700">
@@ -20,7 +52,7 @@ export function ColorPalette({ selected, onSelect }: Props) {
               key={c}
               title={p.flower}
               onClick={() => onSelect(c)}
-              className={`group relative aspect-square rounded-xl border transition-all cursor-pointer ${
+              className={`group relative aspect-square rounded-xl border transition-all cursor-pointer active:scale-95 ${
                 active
                   ? "scale-105 border-forest-900 ring-2 ring-forest-500 shadow-sm"
                   : "border-forest-950/10 hover:scale-105 hover:border-forest-300"

@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls, ContactShadows } from "@react-three/drei";
 import { EffectComposer, Bloom, Vignette } from "@react-three/postprocessing";
@@ -8,17 +8,20 @@ import { SECTIONS, DESIGN_RADIUS } from "../generated/pookkalam.geometry";
 import type { Section } from "../lib/types";
 import { buildAllGeometries } from "./tileGeometry";
 import { createFlowerBumpTexture } from "./flowerTexture";
-import { Tile } from "./Tile";
+import { Tile, lastTileTapTimestamp } from "./Tile";
 
 export type ViewPreset = "top" | "tilted" | "angled";
 
 const SCALE = 0.018;
 
-const PRESETS: Record<ViewPreset, { pos: THREE.Vector3; target: THREE.Vector3 }> = {
-  top: { pos: new THREE.Vector3(0, 17, 0.01), target: new THREE.Vector3(0, 0, 0) },
-  tilted: { pos: new THREE.Vector3(0, 12, 13), target: new THREE.Vector3(0, 0, 0) },
-  angled: { pos: new THREE.Vector3(12, 8.5, 12), target: new THREE.Vector3(0, 0, 0) },
-};
+function getPresets(isMobile: boolean): Record<ViewPreset, { pos: THREE.Vector3; target: THREE.Vector3 }> {
+  const mult = isMobile ? 1.35 : 1.0;
+  return {
+    top: { pos: new THREE.Vector3(0, 17 * mult, 0.01), target: new THREE.Vector3(0, 0, 0) },
+    tilted: { pos: new THREE.Vector3(0, 12 * mult, 13 * mult), target: new THREE.Vector3(0, 0, 0) },
+    angled: { pos: new THREE.Vector3(12 * mult, 8.5 * mult, 12 * mult), target: new THREE.Vector3(0, 0, 0) },
+  };
+}
 
 interface SceneProps {
   selectedId: string | null;
@@ -31,12 +34,43 @@ interface SceneProps {
 }
 
 export function PookkalamScene(props: SceneProps) {
+  const [isMobile, setIsMobile] = useState(
+    typeof window !== "undefined" ? window.innerWidth < 768 : false
+  );
+
+  useEffect(() => {
+    const handleResize = () => setIsMobile(window.innerWidth < 768);
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
+
+  /**
+   * Guard against false onPointerMissed dismissals.
+   *
+   * On mobile, R3F fires onPointerMissed on the Canvas DOM element for every
+   * pointer-up that doesn't hit a mesh with an onPointerDown handler, OR when
+   * the raycast "misses" due to touch imprecision. This can fire in the same
+   * event loop tick as a valid Tile tap, immediately clearing the pending state.
+   *
+   * Solution: check the global `lastTileTapTimestamp` exported from Tile.tsx.
+   * If a tile was tapped within the last 400ms, suppress the background click.
+   */
+  const handlePointerMissed = useCallback(() => {
+    if (Date.now() - lastTileTapTimestamp < 400) return;
+    props.onBackgroundClick();
+  }, [props.onBackgroundClick]);
+
   return (
     <Canvas
       shadows
       dpr={[1, 1.8]}
-      camera={{ position: [12, 8.5, 12], fov: 42, near: 0.1, far: 100 }}
-      onPointerMissed={props.onBackgroundClick}
+      camera={{
+        position: isMobile ? [16, 11, 16] : [12, 8.5, 12],
+        fov: isMobile ? 50 : 42,
+        near: 0.1,
+        far: 100,
+      }}
+      onPointerMissed={handlePointerMissed}
       gl={{ antialias: true, powerPreference: "high-performance" }}
       onCreated={({ gl }) => {
         gl.toneMappingExposure = 1.08;
@@ -118,14 +152,26 @@ function SceneControls({ view, reducedMotion }: { view: ViewPreset; reducedMotio
   const [autoRotate, setAutoRotate] = useState(!reducedMotion);
   const idleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  const [isMobile, setIsMobile] = useState(
+    typeof window !== "undefined" ? window.innerWidth < 768 : false
+  );
+
+  useEffect(() => {
+    const handleResize = () => setIsMobile(window.innerWidth < 768);
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
+
+  const presets = useMemo(() => getPresets(isMobile), [isMobile]);
+
   useEffect(() => {
     tweening.current = true;
     setAutoRotate(false);
-  }, [view]);
+  }, [view, isMobile]);
 
   useFrame((_, dt) => {
     if (!tweening.current) return;
-    const goal = PRESETS[view];
+    const goal = presets[view];
     const k = Math.min(1, dt * 3.2);
     camera.position.lerp(goal.pos, k);
     controls.current?.target.lerp(goal.target, k);
@@ -151,8 +197,9 @@ function SceneControls({ view, reducedMotion }: { view: ViewPreset; reducedMotio
       dampingFactor={0.08}
       enablePan={false}
       minDistance={6}
-      maxDistance={30}
+      maxDistance={35}
       maxPolarAngle={Math.PI / 2.05}
+      touches={{ ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN }}
       autoRotate={autoRotate && !reducedMotion}
       autoRotateSpeed={0.45}
       onStart={() => {

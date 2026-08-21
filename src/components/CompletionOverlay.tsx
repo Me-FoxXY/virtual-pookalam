@@ -25,16 +25,16 @@ export function CompletionOverlay({ onClose, dismissed }: Props) {
             initial={{ scale: 0.9, y: 20 }}
             animate={{ scale: 1, y: 0 }}
             transition={{ type: "spring", stiffness: 220, damping: 20 }}
-            className="relative max-w-md overflow-hidden rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-card)] p-8 text-center shadow-2xl"
+            className="relative w-full max-w-sm overflow-hidden rounded-3xl border border-white/20 bg-forest-950 p-6 sm:p-8 text-center text-white shadow-2xl backdrop-blur"
           >
-            <div className="mb-3 text-6xl">🪔</div>
-            <h2 className="font-[var(--font-display)] text-2xl font-bold">Our Pookkalam is complete!</h2>
-            <p className="mt-2 text-sm text-[var(--color-text-muted)]">
+            <div className="mb-3 text-5xl sm:text-6xl">🪔</div>
+            <h2 className="font-display text-xl sm:text-2xl font-bold">Our Pookkalam is complete!</h2>
+            <p className="mt-2 text-xs sm:text-sm text-white/80 leading-relaxed">
               All {total} petals coloured by our community, together. Happy Onam! 🌸
             </p>
             <button
               onClick={onClose}
-              className="mt-6 rounded-xl bg-[var(--color-blurple)] px-5 py-2.5 font-semibold text-white transition-colors hover:bg-[var(--color-blurple-hover)]"
+              className="mt-6 w-full rounded-2xl bg-forest-grad px-5 py-3 font-semibold text-white shadow-soft transition-all hover:shadow-glow active:scale-98 cursor-pointer"
             >
               Admire the carpet
             </button>

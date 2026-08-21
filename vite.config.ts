@@ -54,6 +54,9 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react(), tailwindcss(), apiDevServer()],
+    server: {
+      host: true,
+    },
     base: "./",
     build: {
       target: "es2020",

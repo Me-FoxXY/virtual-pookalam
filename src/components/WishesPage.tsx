@@ -57,8 +57,8 @@ export function WishesPage({ onEnterCanvas, user }: Props) {
             className="flex flex-col items-center lg:items-start text-center lg:text-left"
           >
             <div className="flex flex-wrap justify-center lg:justify-start gap-2.5">
-              <span className="inline-flex items-center gap-2 rounded-full border border-forest-200 bg-white/70 px-4 py-1.5 text-xs font-bold uppercase tracking-[0.16em] text-forest-700 shadow-soft">
-                <Leaf className="size-3.5 text-mint-500" /> Onam Celebration
+              <span className="inline-flex items-center gap-2 rounded-full border border-amber-300/80 bg-gradient-to-r from-amber-100/80 via-white/80 to-emerald-100/80 px-4 py-1.5 text-xs font-bold uppercase tracking-[0.16em] text-amber-900 shadow-soft">
+                <Leaf className="size-3.5 text-emerald-600" /> Onam Celebration 🌼
               </span>
               {online !== null && (
                 <span className="inline-flex items-center gap-2 rounded-full border border-forest-200 bg-white/70 px-4 py-1.5 text-xs font-bold text-forest-700 shadow-soft">
@@ -70,18 +70,18 @@ export function WishesPage({ onEnterCanvas, user }: Props) {
                 </span>
               )}
             </div>
-            <h1 className="mt-5 text-balance text-4xl font-bold leading-tight text-forest-950 sm:text-5xl lg:text-6xl">
+            <h1 className="mt-4 text-balance text-3xl font-bold leading-tight text-forest-950 sm:text-5xl lg:text-6xl">
               Happy Onam from the <span className="text-gradient font-bold">Team</span>
             </h1>
-            <p className="mt-5 max-w-2xl text-pretty text-base leading-relaxed text-ink-soft sm:text-lg">
+            <p className="mt-4 max-w-2xl text-pretty text-sm sm:text-lg leading-relaxed text-ink-soft">
               Welcome, {user ? user.name : "friend"}! Welcome to our virtual community treehouse. 
               Explore warm wishes from our team and help us fill our collaborative flower carpet.
             </p>
 
-            <div className="mt-8">
+            <div className="mt-6 w-full sm:w-auto">
               <button
                 onClick={onEnterCanvas}
-                className="group relative inline-flex items-center justify-center gap-2.5 rounded-full bg-forest-grad px-8 py-4 font-semibold text-white shadow-soft transition-all duration-300 hover:shadow-glow hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
+                className="group relative inline-flex w-full sm:w-auto items-center justify-center gap-2.5 rounded-full bg-forest-grad px-6 sm:px-8 py-3.5 sm:py-4 font-semibold text-white shadow-soft transition-all duration-300 hover:shadow-glow hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
               >
                 <span className="text-lg group-hover:rotate-12 transition-transform duration-300">🌼</span>
                 Help Paint the Pookkalam
