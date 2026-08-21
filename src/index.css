@@ -1,0 +1,189 @@
+@import "tailwindcss";
+
+/* ============================================================
+   Virtual Atham — Light Nature & Floral Design System (Tailwind v4)
+   ============================================================ */
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: "Fraunces", ui-serif, Georgia, serif;
+
+  /* ---- Forest: primary deep green ---- */
+  --color-forest-50: #edf7f0;
+  --color-forest-100: #d4ecdb;
+  --color-forest-200: #a9d8b9;
+  --color-forest-300: #78bd92;
+  --color-forest-400: #4ca06f;
+  --color-forest-500: #2f855a;
+  --color-forest-600: #236b48;
+  --color-forest-700: #1c553a;
+  --color-forest-800: #17442f;
+  --color-forest-900: #123527;
+  --color-forest-950: #082018;
+
+  /* ---- Sage: soft muted green ---- */
+  --color-sage-50: #f5f8f3;
+  --color-sage-100: #e7efe2;
+  --color-sage-200: #cfdfc6;
+  --color-sage-300: #aec7a0;
+  --color-sage-400: #8aab78;
+  --color-sage-500: #6b8f58;
+  --color-sage-600: #547144;
+  --color-sage-700: #445a38;
+  --color-sage-800: #394a30;
+  --color-sage-900: #313e2a;
+  --color-sage-950: #182013;
+
+  /* ---- Mint: fresh light green ---- */
+  --color-mint-50: #eefdf5;
+  --color-mint-100: #d5fae7;
+  --color-mint-200: #aef3d1;
+  --color-mint-300: #74e6b3;
+  --color-mint-400: #38d190;
+  --color-mint-500: #12b876;
+  --color-mint-600: #06945e;
+  --color-mint-700: #04764d;
+  --color-mint-800: #075d3f;
+  --color-mint-900: #074c35;
+  --color-mint-950: #002b1d;
+
+  /* ---- Onam Festive Accents ---- */
+  --color-onam-gold: #f6c324;
+  --color-onam-orange: #f5821f;
+  --color-onam-pink: #d6006e;
+
+  /* ---- Semantic surfaces ---- */
+  --color-canvas: #f5faf4;
+  --color-cream: #f7f4ec;
+  --color-ink: #0f2a1d;
+  --color-ink-soft: #3a5344;
+  --color-border: color-mix(in oklab, #123527 8%, transparent);
+
+  /* Radii */
+  --radius-card: 1.25rem;
+  --radius-4xl: 2rem;
+  --radius-5xl: 2.75rem;
+
+  /* Natural soft shadows */
+  --shadow-soft: 0 12px 40px -14px rgba(18, 68, 47, 0.16);
+  --shadow-card: 0 20px 60px -24px rgba(18, 68, 47, 0.22);
+  --shadow-glow: 0 0 0 1px rgba(47, 133, 90, 0.12), 0 16px 48px -16px rgba(47, 133, 90, 0.3);
+
+  /* Custom animations */
+  --animate-float: float 7s ease-in-out infinite;
+  --animate-float-slow: float 11s ease-in-out infinite;
+  --animate-aurora: aurora 18s ease-in-out infinite alternate;
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-12px) rotate(3deg); }
+}
+
+@keyframes aurora {
+  0% { transform: translate3d(-4%, -2%, 0) scale(1); opacity: 0.7; }
+  50% { transform: translate3d(3%, 4%, 0) scale(1.1); opacity: 0.95; }
+  100% { transform: translate3d(4%, -3%, 0) scale(1.03); opacity: 0.75; }
+}
+
+/* ============================================================
+   Base Styles
+   ============================================================ */
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background-color: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow: hidden;
+}
+
+h1, h2, h3, h4, .font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+::selection {
+  background-color: color-mix(in oklab, var(--color-mint-400) 30%, transparent);
+  color: var(--color-forest-950);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-forest-500);
+  outline-offset: 2px;
+}
+
+/* ============================================================
+   Component Helpers
+   ============================================================ */
+@layer components {
+  /* Premium Glassmorphism */
+  .glass {
+    background: color-mix(in oklab, white 72%, transparent);
+    backdrop-filter: blur(16px) saturate(130%);
+    -webkit-backdrop-filter: blur(16px) saturate(130%);
+    border: 1px solid color-mix(in oklab, white 60%, transparent);
+  }
+
+  .glass-dark {
+    background: color-mix(in oklab, var(--color-forest-950) 45%, transparent);
+    backdrop-filter: blur(16px) saturate(130%);
+    -webkit-backdrop-filter: blur(16px) saturate(130%);
+    border: 1px solid color-mix(in oklab, white 15%, transparent);
+  }
+
+  /* Forest theme gradients */
+  .bg-forest-grad {
+    background-image: linear-gradient(135deg, var(--color-forest-500) 0%, var(--color-forest-800) 100%);
+  }
+
+  .bg-meadow {
+    background-image: linear-gradient(135deg, #eafaf0 0%, #d7f1e3 45%, #cfe9f2 100%);
+  }
+
+  .bg-river {
+    background-image: linear-gradient(120deg, #22ab6f 0%, #14a5a0 55%, #3aa0d8 100%);
+  }
+
+  .text-gradient {
+    background: linear-gradient(120deg, var(--color-forest-600) 0%, var(--color-mint-600) 50%, var(--color-onam-orange) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+}
+
+.scroll-slim::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.scroll-slim::-webkit-scrollbar-thumb {
+  background: color-mix(in oklab, var(--color-forest-900) 15%, transparent);
+  border-radius: 999px;
+}
+
+.scroll-slim::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* Scrollbar support for Firefox */
+.scroll-slim {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--color-forest-900) 15%, transparent) transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *:not(.allow-motion) {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+    animation-delay: 0s !important;
+    transition-delay: 0s !important;
+  }
+}
