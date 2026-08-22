@@ -2,6 +2,7 @@ import { prisma } from "./_lib/prisma.js";
 import { getUser } from "./_lib/auth.js";
 import { readBody, json, type Req, type Res } from "./_lib/http.js";
 import { PALETTE_COLORS, type PaletteColor } from "../src/lib/palette.js";
+import { notifyCompletion } from "./_lib/discord.js";
 import { SECTIONS } from "../src/generated/pookkalam.geometry.js";
 
 // Validate against the generated design — no DB round-trip needed.
@@ -45,6 +46,11 @@ export default async function handler(req: Req, res: Res): Promise<void> {
       return;
     }
 
+    const cellExists = await prisma.cell.findUnique({
+      where: { sectionId },
+    });
+    const isLastCell = !cellExists && (await prisma.cell.count()) === SECTIONS.length - 1;
+
     const row = await prisma.cell.upsert({
       where: { sectionId },
       create: { sectionId, color: color as PaletteColor, filledBy: user.id, filledByName: user.name },
@@ -60,6 +66,10 @@ export default async function handler(req: Req, res: Res): Promise<void> {
     await prisma.profile
       .update({ where: { id: user.id }, data: { paintCount: { increment: 1 }, lastActionAt: new Date() } })
       .catch(() => undefined);
+
+    if (isLastCell) {
+      notifyCompletion().catch((e) => console.error("Discord notify failed:", e));
+    }
 
     json(res, 200, { color: row.color, version: row.version, filled_by_name: row.filledByName });
   } catch {

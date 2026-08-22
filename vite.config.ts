@@ -48,7 +48,17 @@ function apiDevServer(): Plugin {
 export default defineConfig(({ mode }) => {
   // Expose server-side env (DATABASE_URL, Discord, AUTH_SECRET) to the dev /api.
   const env = loadEnv(mode, process.cwd(), "");
-  for (const k of ["DATABASE_URL", "DISCORD_CLIENT_ID", "DISCORD_CLIENT_SECRET", "AUTH_SECRET", "DISCORD_GUILD_ID", "DISCORD_INVITE"]) {
+  for (const k of [
+    "DATABASE_URL",
+    "DISCORD_CLIENT_ID",
+    "DISCORD_CLIENT_SECRET",
+    "AUTH_SECRET",
+    "DISCORD_GUILD_ID",
+    "DISCORD_INVITE",
+    "DISCORD_BOT_TOKEN",
+    "DISCORD_ANNOUNCEMENT_CHANNEL_ID",
+    "DISCORD_WEBHOOK_URL"
+  ]) {
     if (env[k] && !process.env[k]) process.env[k] = env[k];
   }
 
