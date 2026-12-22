@@ -3,7 +3,7 @@ import { PookkalamScene, type ViewPreset } from "../three/PookkalamScene";
 import { startCarpet } from "../lib/polling";
 import { usePaint } from "../hooks/usePaint";
 import { useReducedMotion } from "../hooks/useReducedMotion";
-import type { AuthUser } from "../hooks/useAuth";
+
 import type { Section } from "../lib/types";
 import { type PaletteColor } from "../lib/palette";
 import { ColorPalette } from "./ColorPalette";
@@ -15,11 +15,10 @@ import { FlowerLegend } from "./FlowerLegend";
 import { ConfirmPopover, type PendingPaint } from "./ConfirmPopover";
 import { CompletionOverlay } from "./CompletionOverlay";
 import { Toast } from "./Toast";
-import { WishesPage } from "./WishesPage";
-import { Eye, EyeOff, LogOut, Heart, Palette, X, BarChart3 } from "lucide-react";
+import { Eye, EyeOff, LogOut, X, BarChart3 } from "lucide-react";
 
 interface Props {
-  user: AuthUser;
+  user: {id: string; name: string};
   onSignOut: () => void;
   /** When false, skip the realtime subscription (used by dev preview). */
   live?: boolean;
@@ -39,8 +38,6 @@ export function CarpetLayout({ user, onSignOut, live = true }: Props) {
   const [mobileStatsOpen, setMobileStatsOpen] = useState(false);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Tab state: "wishes" | "pookkalam"
-  const [activeView, setActiveView] = useState<"wishes" | "pookkalam">("wishes");
 
   useEffect(() => {
     if (!live) return;
@@ -86,7 +83,7 @@ export function CarpetLayout({ user, onSignOut, live = true }: Props) {
             <span className="text-lg sm:text-xl">🌼</span>
             <div className="leading-none">
               <span className="font-display text-xs sm:text-sm font-bold tracking-tight text-forest-950">
-                Virtual Atham
+                Virtual Pookalam
               </span>
               <span className="hidden md:inline-block ml-2 text-[10px] font-bold uppercase tracking-wider text-amber-800 bg-amber-100/90 px-2.5 py-0.5 rounded-full border border-amber-300 shadow-2xs">
                 Onam 2026 🌸
@@ -94,40 +91,7 @@ export function CarpetLayout({ user, onSignOut, live = true }: Props) {
             </div>
           </div>
 
-          {/* Navigation Tabs */}
-          <div className="flex items-center gap-0.5 sm:gap-1 bg-forest-950/5 p-1 rounded-full text-xs">
-            <button
-              onClick={() => setActiveView("wishes")}
-              className={`flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-4 py-1 sm:py-1.5 rounded-full font-bold transition-all cursor-pointer ${
-                activeView === "wishes"
-                  ? "bg-forest-grad text-white shadow-soft"
-                  : "text-ink-soft hover:bg-forest-950/5"
-              }`}
-            >
-              <Heart className="size-3 sm:size-3.5 fill-current" /> Wishes
-            </button>
-            <button
-              onClick={() => setActiveView("pookkalam")}
-              className={`flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-4 py-1 sm:py-1.5 rounded-full font-bold transition-all cursor-pointer ${
-                activeView === "pookkalam"
-                  ? "bg-forest-grad text-white shadow-soft"
-                  : "text-ink-soft hover:bg-forest-950/5"
-              }`}
-            >
-              <Palette className="size-3 sm:size-3.5" /> Pookkalam
-            </button>
-          </div>
-
-          {/* User Profile & Sign Out */}
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-            <div className="hidden md:flex items-center gap-2">
-              {user.avatarUrl ? (
-                <img src={user.avatarUrl} alt="" className="size-7 rounded-full ring-1 ring-forest-950/10" />
-              ) : (
-                <div className="grid size-7 place-items-center rounded-full bg-forest-500 text-xs font-bold text-white">
-                  {user.name.charAt(0).toUpperCase()}
-                </div>
-              )}
+          <div className="flex items-center gap-3"><div>
               <span className="text-xs font-semibold text-forest-900">{user.name}</span>
             </div>
             <button
@@ -143,19 +107,7 @@ export function CarpetLayout({ user, onSignOut, live = true }: Props) {
 
       {/* Main View Container */}
       <div className="relative flex-1 w-full h-full overflow-hidden">
-        {/* Wishes Page Tab */}
-        {activeView === "wishes" && (
-          <div className="absolute inset-0 z-20 bg-transparent overflow-y-auto">
-            <WishesPage onEnterCanvas={() => setActiveView("pookkalam")} user={user} />
-          </div>
-        )}
-
-        {/* 3D WebGL Pookkalam Canvas */}
-        <div
-          className={`absolute inset-0 z-10 transition-opacity duration-500 ${
-            activeView === "pookkalam" ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
-          }`}
-        >
+        <div className="absolute inset-0 z-10">
           <PookkalamScene
             selectedId={pending?.section.id ?? null}
             view={view}
@@ -169,7 +121,7 @@ export function CarpetLayout({ user, onSignOut, live = true }: Props) {
           {/* ========================================================= */}
           {/* MOBILE TOOLBAR & PALETTE BAR (Only on small screens)     */}
           {/* ========================================================= */}
-          {activeView === "pookkalam" && (
+          {(
             <div className="md:hidden fixed bottom-3 inset-x-3 z-30 pointer-events-auto flex flex-col gap-2">
               {/* Horizontal Scrollable Flower Color Swatch Bar */}
               <div className="glass rounded-2xl p-1.5 shadow-lg border border-white/60">
@@ -210,7 +162,7 @@ export function CarpetLayout({ user, onSignOut, live = true }: Props) {
           {/* ========================================================= */}
           {/* DESKTOP WORKSPACE SIDEBAR PANEL (Only on md+ screens)    */}
           {/* ========================================================= */}
-          {activeView === "pookkalam" && (
+          {(
             <aside className="hidden md:block scroll-slim glass absolute top-24 bottom-4 right-4 w-[330px] rounded-4xl border border-forest-100 p-5 shadow-card overflow-y-auto z-20">
               <div className="space-y-5">
                 <ProgressMeter />
@@ -240,7 +192,7 @@ export function CarpetLayout({ user, onSignOut, live = true }: Props) {
           {/* ========================================================= */}
           {/* MOBILE STATS & INFO SHEET MODAL                          */}
           {/* ========================================================= */}
-          {activeView === "pookkalam" && mobileStatsOpen && (
+          {mobileStatsOpen && (
             <div className="md:hidden fixed inset-0 z-50 flex items-end justify-center pointer-events-auto">
               {/* Backdrop */}
               <div

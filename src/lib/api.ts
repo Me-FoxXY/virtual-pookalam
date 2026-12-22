@@ -7,12 +7,6 @@ export interface CellRecord {
   filled_by_name: string | null;
 }
 
-export interface ApiUser {
-  id: string;
-  name: string;
-  avatarUrl: string | null;
-}
-
 export interface LeaderRow {
   filled_by: string;
   filled_by_name: string;
@@ -40,16 +34,6 @@ export async function fetchLeaderboard(): Promise<LeaderRow[]> {
   }
 }
 
-export async function fetchMe(): Promise<ApiUser | null> {
-  try {
-    const r = await fetch("/api/auth/me");
-    if (!r.ok) return null;
-    return (await r.json()) as ApiUser;
-  } catch {
-    return null;
-  }
-}
-
 export interface PaintResponse {
   ok: boolean;
   status: number;
@@ -70,10 +54,4 @@ export async function paintSection(sectionId: string, color: PaletteColor): Prom
   } catch {
     return { ok: false, status: 0, error: "network" };
   }
-}
-
-export const LOGIN_URL = "/api/auth/login";
-
-export async function logout(): Promise<void> {
-  await fetch("/api/auth/logout", { method: "POST" }).catch(() => undefined);
 }
