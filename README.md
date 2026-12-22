@@ -6,7 +6,8 @@ Created by [Me-FoxXY](https://github.com/Me-FoxXY).
 
 ## Playing together
 
-- Tap a flower colour, select a petal and confirm. When zoomed in, select **Fit view** on the thumbnail to see the whole design. The finished preview shows the suggested colours for empty sections.
+- Choose **Detailed** for 151–282 areas, with individually paintable flowers and leaves along the border. Choose **Classic** for the original 21–54 areas. The host sets this when creating the room.
+- Tap a flower colour, select a petal and confirm. When zoomed in, drag to reach the edges and select **Fit view** on the thumbnail to see the whole design. The finished preview shows the suggested colours for empty sections.
 - Each room has its own progress and leaderboard. Repainting transfers credit for that section to its latest painter.
 - Open the people menu to see participants. Hosts can lock entry, remove a guest, reset the painting or permanently close the room.
 - Leaving keeps your identity on the same browser for up to 30 days from entry. Save the link before leaving. Clearing cookies or switching devices loses the host credential. Names are reserved per room.

@@ -34,6 +34,20 @@ assert.notEqual(a, b);
 await guest(a, "", {}, 401);
 await guest(a, "join", { name: "tester" }, 409);
 await guest(a, "join", { name: "Guest" });
+const detailed = designs.find((d) => d.id === "lotus-garland")!;
+const { code: c } = await host("", "create", { ...create, designId: detailed.id }, 201);
+await guest(c, "join", { name: "Guest" });
+const borderPaint = {
+  sectionId: detailed.sections[detailed.sections.length - 1].id,
+  color: "yellow",
+  generation: 0,
+};
+await guest(c, "paint", borderPaint);
+const painted = await host(c);
+assert.equal(painted.designId, detailed.id);
+assert.equal(painted.cells[0].sectionId, borderPaint.sectionId);
+await guest(a, "paint", borderPaint, 400);
+await host(c, "close");
 const paint = { sectionId: "lotus-v2-1", color: "red", generation: 0 };
 await guest(b, "paint", paint, 401);
 await guest(a, "paint", { ...paint, sectionId: "royal-v2-1" }, 400);

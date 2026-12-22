@@ -30,7 +30,7 @@ export function CompletionOverlay({ onClose, dismissed }: Props) {
             <div className="mb-3 text-5xl sm:text-6xl">🪔</div>
             <h2 className="font-display text-xl sm:text-2xl font-bold">Our Pookkalam is complete!</h2>
             <p className="mt-2 text-xs sm:text-sm text-white/80 leading-relaxed">
-              All {total} petals coloured by your room. Happy Onam! 🌸
+              All {total} areas coloured by your room. Happy Onam! 🌸
             </p>
             <button
               onClick={onClose}

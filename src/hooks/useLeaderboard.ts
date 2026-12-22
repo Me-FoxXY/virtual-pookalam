@@ -1,7 +1,8 @@
 import { useCarpetStore } from "../lib/carpetStore";
 
 export function useLeaderboard() {
-  const room = useCarpetStore((s) => s.room)!;
+  const room = useCarpetStore((s) => s.room);
+  if (!room) return [];
   const counts = new Map<string, number>();
   for (const cell of room.cells) counts.set(cell.filledBy, (counts.get(cell.filledBy) ?? 0) + 1);
   return room.members

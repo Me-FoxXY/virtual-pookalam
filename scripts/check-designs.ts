@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { designs } from "../src/lib/designs.js";
+import { designs, patterns } from "../src/lib/designs.js";
 import { buildTileGeometry } from "../src/three/tileGeometry.js";
 type Loop = [number, number][];
 function area(loop: Loop) {
@@ -12,6 +12,10 @@ function area(loop: Loop) {
     ) / 2
   );
 }
+for (const { classic, detailed } of patterns) {
+  assert(detailed.sections.length >= 150 && detailed.sections.length > classic.sections.length * 3);
+  assert.notEqual(classic.id, detailed.id);
+}
 // Any cutout outside its parent, crossed boundary or overlapping inlay
 // leaves the top triangles with a different area from the intended region.
 for (const design of designs) {
@@ -23,7 +27,7 @@ for (const design of designs) {
     const faces = geo.groups[0];
     let actual = 0;
     for (let i = 0; i < faces.count; i += 3) {
-      if (vertices.getZ(i) < 0) continue;
+      if (vertices.getZ(i) <= 0) continue;
       actual += area([i, i + 1, i + 2].map((k) => [vertices.getX(k), vertices.getY(k)]));
     }
     geo.dispose();
@@ -34,5 +38,5 @@ for (const design of designs) {
     }
   }
   assert(Math.abs(sum - Math.PI * 500 ** 2) < 250);
-  console.log(design.name, design.sections.length);
+  console.log(design.id, design.sections.length);
 }

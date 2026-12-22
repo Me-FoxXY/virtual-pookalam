@@ -83,6 +83,7 @@ export function CarpetLayout({ room, change, busy, issue }: Props) {
           <div className="absolute inset-0 bottom-32 md:bottom-0 md:right-[350px]">
             <PookkalamScene
               fitRequest={fitRequest}
+              zoomed={zoomed}
               onZoom={setZoomed}
               sections={design.sections}
               selectedId={pending?.section.id ?? null}

@@ -1,9 +1,8 @@
 import * as THREE from "three";
 import type { Section } from "../lib/types";
 
-/** Extrude depth + bevel in DESIGN units (group scale is applied separately). */
-const DEPTH = 12;
-const BEVEL = 4;
+/** Extrude depth in design units. Preserve flush edges around nested petals. */
+const DEPTH = 16;
 const DOME = 3; // extra rise at the centre of each tile -> rounded flower mound
 
 /**
@@ -25,11 +24,7 @@ export function buildTileGeometry(section: Section): THREE.ExtrudeGeometry {
 
   const geo = new THREE.ExtrudeGeometry(shape, {
     depth: DEPTH,
-    bevelEnabled: true,
-    bevelThickness: BEVEL,
-    bevelSize: 0,
-    bevelOffset: 0,
-    bevelSegments: 3,
+    bevelEnabled: false,
     steps: 1,
   });
 

@@ -1,7 +1,7 @@
 import { petalSurface } from "../lib/petalSurface";
 import { useRef, useState, type FormEvent } from "react";
 import { ArrowRight, ChevronLeft, ChevronRight, CircleHelp, Flower2, X } from "lucide-react";
-import { designs } from "../lib/designs";
+import { patterns } from "../lib/designs";
 import { send, messageFor } from "../lib/api";
 import { Pattern } from "./Pattern";
 import "./lobby.css";
@@ -34,7 +34,8 @@ export function Lobby({ invite, issue }: { invite: string; issue: string }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
-  const design = designs[index];
+  const [size, setSize] = useState<"classic" | "detailed">("detailed");
+  const design = patterns[index][size];
   async function enter(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const field = !name.trim() ? "name" : join && !/^[A-HJ-NP-Z2-9]{6}$/.test(code.trim()) ? "code" : null;
@@ -75,7 +76,7 @@ export function Lobby({ invite, issue }: { invite: string; issue: string }) {
       <section className="welcome">
         <div className="showcase">
           <div className="art">
-            <Pattern design={join ? designs[0] : design} />
+            <Pattern design={join ? patterns[0].detailed : design} />
             <span
               aria-hidden="true"
               className="petal-surface"
@@ -87,20 +88,20 @@ export function Lobby({ invite, issue }: { invite: string; issue: string }) {
               <button
                 type="button"
                 aria-label="Previous design"
-                onClick={() => setIndex((index + designs.length - 1) % designs.length)}
+                onClick={() => setIndex((index + patterns.length - 1) % patterns.length)}
               >
                 <ChevronLeft />
               </button>
               <div aria-live="polite">
                 <h2>{design.name}</h2>
                 <p>
-                  {design.difficulty} · {design.sections.length} petals
+                  {design.difficulty} · {design.sections.length} areas
                 </p>
               </div>
               <button
                 type="button"
                 aria-label="Next design"
-                onClick={() => setIndex((index + 1) % designs.length)}
+                onClick={() => setIndex((index + 1) % patterns.length)}
               >
                 <ChevronRight />
               </button>
@@ -167,22 +168,37 @@ export function Lobby({ invite, issue }: { invite: string; issue: string }) {
               />
             </label>
           ) : (
-            <fieldset>
-              <legend>Choose a design</legend>
-              <div className="choices">
-                {designs.map((d, i) => (
+            <>
+              <fieldset>
+                <legend>Choose a design</legend>
+                <div className="choices">
+                  {patterns.map(({ classic: d }, i) => (
+                    <button
+                      type="button"
+                      key={d.id}
+                      aria-pressed={i === index}
+                      aria-label={d.name}
+                      onClick={() => setIndex(i)}
+                    >
+                      <Pattern design={d} />
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+              <div className="detail-options" role="group" aria-label="Painting size">
+                {(["classic", "detailed"] as const).map((option) => (
                   <button
+                    key={option}
                     type="button"
-                    key={d.id}
-                    aria-pressed={i === index}
-                    aria-label={d.name}
-                    onClick={() => setIndex(i)}
+                    aria-pressed={size === option}
+                    onClick={() => setSize(option)}
                   >
-                    <Pattern design={d} />
+                    <span>{option === "classic" ? "Classic" : "Detailed"}</span>
+                    <span>{patterns[index][option].sections.length} areas</span>
                   </button>
                 ))}
               </div>
-            </fieldset>
+            </>
           )}
           {(error || (join && issue)) && (
             <p id="entry-error" role="alert">
@@ -206,10 +222,14 @@ export function Lobby({ invite, issue }: { invite: string; issue: string }) {
         </button>
         <h2>How to play</h2>
         <ol>
-          <li>Choose a design and create a room, or join a friend with their six-character code.</li>
+          <li>
+            Choose Classic for a quick design or Detailed for a longer group session. Share the six-character
+            code with friends.
+          </li>
           <li>Copy the room link to invite others. Anyone with the code can join an unlocked room.</li>
           <li>
-            Pick a flower, tap a petal and confirm the colour. Preview the finished design for inspiration.
+            Choose a colour and tap a petal to fill it. Zoom in to paint smaller details, drag to move around,
+            then tap Fit view to return.
           </li>
           <li>
             Fill every petal together. If you repaint one, it counts towards your score instead of the

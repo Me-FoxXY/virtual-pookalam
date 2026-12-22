@@ -39,17 +39,107 @@ function leaf(lo: number, hi: number, axis: number, width: number, sweep = 0, ro
   ];
 }
 
+interface Garland {
+  flowers: number;
+  lobes: number;
+  ground: Color;
+  petals: Color[];
+  centres: Color[];
+  leaf: Color;
+  twist: number;
+}
+const garlands: Record<string, Garland> = {
+  traditional: {
+    flowers: 18,
+    lobes: 6,
+    ground: "maroon",
+    petals: ["white", "yellow"],
+    centres: ["orange", "red"],
+    leaf: "green",
+    twist: 0,
+  },
+  lotus: {
+    flowers: 16,
+    lobes: 5,
+    ground: "green",
+    petals: ["white", "pink"],
+    centres: ["yellow"],
+    leaf: "yellow",
+    twist: 0.18,
+  },
+  marigold: {
+    flowers: 14,
+    lobes: 5,
+    ground: "green",
+    petals: ["orange", "yellow"],
+    centres: ["maroon"],
+    leaf: "white",
+    twist: 0.6,
+  },
+  star: {
+    flowers: 20,
+    lobes: 5,
+    ground: "maroon",
+    petals: ["yellow", "white"],
+    centres: ["red"],
+    leaf: "orange",
+    twist: 0,
+  },
+  sunflower: {
+    flowers: 14,
+    lobes: 6,
+    ground: "green",
+    petals: ["yellow"],
+    centres: ["maroon"],
+    leaf: "orange",
+    twist: -0.2,
+  },
+  peacock: {
+    flowers: 20,
+    lobes: 6,
+    ground: "purple",
+    petals: ["lavender", "white"],
+    centres: ["pink", "yellow"],
+    leaf: "green",
+    twist: 0.52,
+  },
+  royal: {
+    flowers: 20,
+    lobes: 7,
+    ground: "maroon",
+    petals: ["pink", "yellow"],
+    centres: ["white", "purple"],
+    leaf: "white",
+    twist: -0.26,
+  },
+  mahabali: {
+    flowers: 22,
+    lobes: 7,
+    ground: "green",
+    petals: ["yellow", "white"],
+    centres: ["red", "orange"],
+    leaf: "saffron",
+    twist: 0.16,
+  },
+};
+
 function create(
   key: string,
   name: string,
   difficulty: string,
   draw: (kit: ReturnType<typeof tools>) => void,
-): Design {
+): { classic: Design; detailed: Design } {
   const id = key + "-v2";
   const sections: Section[] = [];
   const kit = tools(id, sections);
   draw(kit);
-  return { id, name, difficulty, sections };
+  const classic = { id, name, difficulty, sections };
+  const detailedId = key + "-garland";
+  const detailedSections: Section[] = [];
+  const detail = tools(detailedId, detailedSections);
+  draw(detail);
+  detail.decorate(garlands[key]);
+  return { classic, detailed: { id: detailedId, name, difficulty, sections: detailedSections } };
 }
 
 // Each inlay is cut out of its parent. This keeps one continuous paintable
@@ -79,6 +169,7 @@ function tools(id: string, sections: Section[]) {
     for (const [r, color] of bands) base = inset(base, oval(0, 0, r), color);
     return base!;
   }
+  const accents: Array<() => void> = [];
   function petals(
     base: Section,
     count: number,
@@ -90,13 +181,29 @@ function tools(id: string, sections: Section[]) {
     offset = 0,
     roundness = 0.8,
   ) {
-    return Array.from({ length: count }, (_, i) =>
-      inset(
-        base,
-        leaf(lo, hi, (turn * (i + offset)) / count, (Math.PI * width) / count, sweep, roundness),
-        colors[i % colors.length],
-      ),
-    );
+    return Array.from({ length: count }, (_, i) => {
+      const axis = (turn * (i + offset)) / count;
+      const halfWidth = (Math.PI * width) / count;
+      const petal = inset(base, leaf(lo, hi, axis, halfWidth, sweep, roundness), colors[i % colors.length]);
+      // Wait for the main motif to finish before adding veins to its blank leaves.
+      const span = hi - lo;
+      if (span > 110)
+        accents.push(() => {
+          if (petal.holes?.length) return;
+          const vein = inset(
+            petal,
+            leaf(lo + span * 0.18, hi - span * 0.16, axis, halfWidth * 0.53, sweep, roundness),
+            petal.correctColor === "white" ? "yellow" : petal.correctColor === "pink" ? "white" : "red",
+          );
+          if (span > 210)
+            inset(
+              vein,
+              leaf(lo + span * 0.34, hi - span * 0.29, axis, halfWidth * 0.26, sweep, roundness),
+              "orange",
+            );
+        });
+      return petal;
+    });
   }
   function beads(base: Section, n: number, r: number, size: number, colors: Color[], offset = 0) {
     for (let i = 0; i < n; i++) {
@@ -104,10 +211,53 @@ function tools(id: string, sections: Section[]) {
       inset(base, oval(x, y, size), colors[i % colors.length]);
     }
   }
-  return { inset, rings, petals, beads };
+  function decorate(style: Garland) {
+    for (const add of accents) add();
+    // Holes reference the same outlines as their children. Scale each only once.
+    const centre = sections[0];
+    const scale = 0.724;
+    for (const section of sections) {
+      for (const pt of section.shape) {
+        pt[0] *= scale;
+        pt[1] *= scale;
+      }
+      section.centroid = [section.centroid[0] * scale, section.centroid[1] * scale];
+    }
+    const { flowers, lobes, ground, petals: colors, centres, twist } = style;
+    const border = rings(null, [500, ground === "green" ? "maroon" : "green"], [481, ground]);
+    border.holes!.push(centre.shape);
+    for (let i = 0; i < flowers; i++) {
+      const angle = (turn * i) / flowers;
+      const [cx, cy] = polar(421.5, angle);
+      const local = (points: Outline): Outline => points.map(([x, y]) => [x + cx, y + cy]);
+      // Separate flower centres and rounded petals, with paired leaves in the gaps.
+      const colour = colors[i % colors.length];
+      inset(
+        border,
+        curve((a) => [cx + 13 * Math.cos(a), cy + 13 * Math.sin(a)], 20),
+        centres[i % centres.length],
+      );
+      for (let j = 0; j < lobes; j++) {
+        const axis = angle + (turn * j) / lobes;
+        const shape = leaf(16, flowers > 20 ? 51 : 55, axis, (0.92 * Math.PI) / lobes, twist * 8, 0.54);
+        inset(border, local(shape.filter((_, k) => k % 2 === 0)), colour);
+      }
+      const seam = angle + Math.PI / flowers;
+      const width = flowers === 22 ? 0.029 : flowers === 20 ? 0.035 : flowers === 18 ? 0.049 : 0.06;
+      for (const start of [369, 433]) {
+        const blade = leaf(start, start + 40, seam, width, 0, 0.81);
+        inset(
+          border,
+          blade.filter((_, k) => k % 2 === 0),
+          style.leaf,
+        );
+      }
+    }
+  }
+  return { inset, rings, petals, beads, decorate };
 }
 
-export const designs: Design[] = [
+export const patterns = [
   create("traditional", "Traditional Athapookalam", "Medium", ({ rings, petals, inset }) => {
     const bed = rings(null, [500, "green"], [478, "maroon"], [454, "yellow"], [428, "orange"]);
     const flower = inset(bed, scallop(365, 53, 12, true), "maroon");
@@ -235,4 +385,5 @@ export const designs: Design[] = [
   }),
 ];
 
+export const designs = patterns.flatMap((p) => [p.detailed, p.classic]);
 export const getDesign = (id: string) => designs.find((d) => d.id === id) ?? previousDesign(id);

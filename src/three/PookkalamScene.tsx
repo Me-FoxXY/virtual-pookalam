@@ -24,6 +24,7 @@ function getPresets(mult: number): Record<ViewPreset, { pos: THREE.Vector3; targ
 
 interface SceneProps {
   fitRequest: number;
+  zoomed: boolean;
   onZoom: (zoomed: boolean) => void;
   sections: Section[];
   selectedId: string | null;
@@ -196,7 +197,7 @@ function Carpet({ sections, selectedId, showTarget, reducedMotion, onSelect, onH
   );
 }
 
-function SceneControls({ view, reducedMotion, fitRequest, onZoom }: SceneProps) {
+function SceneControls({ view, reducedMotion, fitRequest, zoomed, onZoom }: SceneProps) {
   const controls = useRef<OrbitControlsImpl>(null);
   const { camera, invalidate } = useThree();
   const tweening = useRef(true);
@@ -246,14 +247,32 @@ function SceneControls({ view, reducedMotion, fitRequest, onZoom }: SceneProps) 
       ref={controls}
       makeDefault
       enableDamping
-      dampingFactor={0.08}
-      enablePan={false}
-      minDistance={mult * 6.6}
-      onChange={() => onZoom(camera.position.length() < presets[view].pos.length() * 0.9)}
+      dampingFactor={0.17}
+      enablePan={zoomed}
+      screenSpacePanning={false}
+      mouseButtons={{
+        LEFT: zoomed ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE,
+        MIDDLE: THREE.MOUSE.DOLLY,
+        RIGHT: THREE.MOUSE.ROTATE,
+      }}
+      minDistance={mult * 3.5}
+      onChange={() => {
+        const orbit = controls.current;
+        if (!orbit) return;
+        const distance = camera.position.distanceTo(orbit.target);
+        // Keep the centre of a close-up inside the carpet. Re-centre when zooming out.
+        const maxOffset = Math.min(9, Math.max(0, (presets[view].pos.length() - distance) * 0.78));
+        if (orbit.target.length() > maxOffset) {
+          camera.position.sub(orbit.target);
+          orbit.target.clampLength(0, maxOffset);
+          camera.position.add(orbit.target);
+        }
+        onZoom(distance < presets[view].pos.length() * 0.91 || orbit.target.length() > 0.1);
+      }}
       maxDistance={Math.max(45, mult * 22)}
       maxPolarAngle={Math.PI / 2.05}
-      touches={{ ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN }}
-      autoRotate={view !== "top" && autoRotate && !reducedMotion}
+      touches={{ ONE: zoomed ? THREE.TOUCH.PAN : THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN }}
+      autoRotate={!zoomed && view !== "top" && autoRotate && !reducedMotion}
       autoRotateSpeed={0.45}
       onStart={() => {
         tweening.current = false;

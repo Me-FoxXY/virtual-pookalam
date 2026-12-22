@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { useEffect, useRef } from "react";
+import { memo, useEffect, useRef } from "react";
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import type { Section } from "../lib/types";
 import { useCarpetStore } from "../lib/carpetStore";
@@ -39,7 +39,7 @@ export let lastTileTapTimestamp = 0;
  * its correct colour (colour-by-number guide); painting "lights it up" with a
  * vibrant 3D floral bloom bounce and emissive golden sparkle.
  */
-export function Tile({
+export const Tile = memo(function Tile({
   section,
   geometry,
   bumpMap,
@@ -188,4 +188,4 @@ export function Tile({
       />
     </mesh>
   );
-}
+});
