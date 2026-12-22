@@ -1,0 +1,76 @@
+import { useRef, useState, type FormEvent } from "react";
+import {ArrowRight, ChevronLeft, ChevronRight, CircleHelp, Flower2, X} from "lucide-react";
+import {designs} from "../lib/designs";
+import {send,messageFor} from "../lib/api";
+import {Pattern} from "./Pattern";
+import "./lobby.css";
+
+function Blossom(){
+  return <svg width="36" height="36" viewBox="-20 -20 40 40" aria-hidden="true">
+    {Array.from({length:12},(_,i)=><ellipse key={i} cy="-11" rx="2.6" ry="8" fill={i%2?"#c44320":"#f28a1a"} transform={"rotate("+i*30+")"}/>)}
+    <circle r="5" fill="#f6be23"/>
+  </svg>
+}
+
+export function Lobby({invite,issue}:{invite:string;issue:string}){
+  const [join,setJoin]=useState(!!invite);
+  const [code,setCode]=useState(invite);
+  const [name,setName]=useState("");
+  const [index,setIndex]=useState(0);
+  const [error,setError]=useState("");
+  const [busy,setBusy]=useState(false);
+  const dialog=useRef<HTMLDialogElement>(null);
+  const design=designs[index];
+  async function enter(e:FormEvent){
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    try{
+      const result=await send(join?"join":"create",{name,code:code.trim(),designId:design.id});
+      location.assign("/?room="+result.code);
+    }catch(err){setError(messageFor(err));setBusy(false)}
+  }
+  function mode(next:boolean){setJoin(next);setError("")}
+  return <main className="lobby">
+    <header><div className="wordmark"><Blossom/>Virtual Pookalam</div>
+      <button className="guide" onClick={()=>dialog.current?.showModal()}><CircleHelp size={17}/> How to play</button>
+    </header>
+    <section className="welcome">
+      <div className="showcase">
+        <div className="art"><Pattern design={design}/></div>
+        {!join && <div className="caption">
+          <button type="button" aria-label="Previous design" onClick={()=>setIndex((index+designs.length-1)%designs.length)}><ChevronLeft/></button>
+          <div aria-live="polite"><h2>{design.name}</h2><p>{design.difficulty} · {design.sections.length} petals</p></div>
+          <button type="button" aria-label="Next design" onClick={()=>setIndex((index+1)%designs.length)}><ChevronRight/></button>
+        </div>}
+      </div>
+      <form onSubmit={enter}>
+        <div className="eyebrow"><Flower2 size={16}/> Celebrate Onam</div>
+        <h1>{join?"Join your friends":"Bloom together"}</h1>
+        <p>{join?"Enter your name and the code shared by your host.":"Pick a design and invite friends to colour a Pookalam, one petal at a time."}</p>
+        <div className="modes">
+          <button type="button" aria-pressed={!join} onClick={()=>mode(false)}>Create room</button>
+          <button type="button" aria-pressed={join} onClick={()=>mode(true)}>Join room</button>
+        </div>
+        <label>Your name<input required autoComplete="nickname" maxLength={32} placeholder="Enter your name" value={name} onChange={e=>setName(e.target.value)}/></label>
+        {join?<label>Room code<input className="room-input" placeholder="6-character code" required minLength={6} maxLength={6} value={code} onChange={e=>setCode(e.target.value.toUpperCase().trim())}/></label>:
+          <fieldset><legend>Choose a design</legend>
+            <div className="choices">{designs.map((d,i)=><button type="button" key={d.id} aria-pressed={i===index} aria-label={d.name} title={d.name+" · "+d.difficulty+" · "+d.sections.length+" petals"} onClick={()=>setIndex(i)}><Pattern design={d}/></button>)}</div>
+          </fieldset>}
+        {(error||join&&issue)&&<p role="alert">{error||issue}</p>}
+        <button disabled={busy} className="primary">{busy?"Opening…":join?"Join room":"Create room"} <ArrowRight size={19}/></button>
+      </form>
+    </section>
+    <footer>Created by <a href="https://github.com/Me-FoxXY" target="_blank" rel="noreferrer">Me-FoxXY</a></footer>
+    <dialog className="instructions" ref={dialog}>
+      <button aria-label="Close" onClick={()=>dialog.current?.close()}><X/></button>
+      <h2>How to play</h2>
+      <ol>
+        <li>Choose a design and create a room, or join a friend with their six-character code.</li>
+        <li>Copy the room link to invite others. Anyone with the code can join an unlocked room.</li>
+        <li>Pick a flower, tap a petal and confirm the colour. Preview the finished design for inspiration.</li>
+        <li>Fill every petal together. If you repaint one, it counts towards your score instead of the previous painter’s.</li>
+      </ol>
+    </dialog>
+  </main>
+}

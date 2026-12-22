@@ -37,9 +37,9 @@ function pattern(id: string) {
   }
   if(id==="lotus"){
     band(8,circle(75),["yellow","orange"]);
-    band(8,wave(165,65,8),["pink"]);
-    band(8,wave(282,88,8,Math.PI),["lavender","white"],.5);
-    band(8,wave(379,83,8),["pink","red"]);
+    band(8,wave(152,53,8),["pink"]);
+    band(8,wave(268,53,8,Math.PI),["lavender","white"],.5);
+    band(8,wave(390,59,8),["pink","red"]);
     band(16,circle(465),["green","yellow"],.5);
     band(24,circle(500),["maroon"]);
   } else if(id==="marigold"){
@@ -61,8 +61,8 @@ function pattern(id: string) {
   } else if(id==="sunflower"){
     band(6,circle(68),["maroon","red"]);
     band(12,circle(130),["maroon"],.5);
-    band(16,wave(265,115,16),["yellow"]);
-    band(16,wave(345,108,16,Math.PI),["orange"],.5);
+    band(16,wave(235,82,16),["yellow"]);
+    band(16,wave(390,61,16,Math.PI),["orange"],.5);
     band(32,circle(500),["green"],.5);
   } else if(id==="peacock"){
     band(12,wave(80,22,12),["yellow"]);

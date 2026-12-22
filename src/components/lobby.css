@@ -1,0 +1,67 @@
+.lobby {
+  height:100%; overflow:auto; display:flex; flex-direction:column;
+  background:radial-gradient(ellipse at 24% 45%,#ffebc3,transparent 53%),#fffaf0;
+  color:#193f30;
+}
+.lobby header,.lobby footer {display:flex;align-items:center;width:min(90%,1380px);margin:0 auto}
+.lobby header {justify-content:space-between;padding:26px 0}
+.wordmark,.guide,.eyebrow,.primary,.caption{display:flex;align-items:center;gap:10px}
+.wordmark{font:600 23px var(--font-display);letter-spacing:-.035em}
+.lobby button{cursor:pointer;transition:background .2s,transform .2s}
+.guide{font-weight:600;font-size:14px;gap:7px}
+.guide:hover,.lobby footer a:hover{color:#aa451e}
+.welcome{width:min(89%,1170px);margin:auto;display:grid;grid-template-columns:1.2fr 1fr;align-items:center;gap:8%;padding:3vh 0}
+.showcase{text-align:center;min-width:0}
+.art {width:min(85%,54vh,490px);aspect-ratio:1;margin:0 auto;position:relative;isolation:isolate}
+.art svg{filter:drop-shadow(0 14px 16px #71260429)}
+.art:before,.art:after{content:"";border-radius:50%;position:absolute;inset:-5%;border:1px solid #bd6f283b;z-index:-1}
+.art:after{inset:-9%;border:2px dashed #c7803d4a}
+.caption{justify-content:center;margin:clamp(32px,7vh,68px) auto 0;gap:20px}
+.caption button{border:1px solid #224b3144;border-radius:100%;padding:8px;display:grid;place-items:center}
+.caption button:hover{background:#fff9ec}
+.caption h2,.instructions h2{font-weight:600;font-size:clamp(20px,2vw,26px)}
+.caption>div{min-width:min(65%,290px)}
+.caption p,.lobby footer{color:#70664f;font-size:13px;font-weight:500}
+.eyebrow{font-size:12px;letter-spacing:.16em;text-transform:uppercase;font-weight:700;color:#b74a22;gap:6px}
+.welcome form{max-width:470px;width:100%;margin:auto}
+.welcome h1{font-weight:600;font-size:clamp(36px,4.35vw,62px);line-height:1.08;letter-spacing:-.055em;margin:12px 0}
+.welcome form>p{font-size:16px;line-height:1.6;color:#586354;max-width:415px}
+.modes{display:flex;background:#eeeadd;border-radius:13px;padding:5px;margin-top:28px}
+.modes button{width:50%;font-size:14px;font-weight:600;padding:10px;border-radius:9px}
+.modes button[aria-pressed=true]{background:white;box-shadow:0 1px 5px #4a311418}
+.lobby label,.lobby fieldset{font-size:14px;font-weight:600;display:block;margin:20px 0}
+.lobby input{display:block;background:#ffffffa6;border:1px solid #d9d3bf;border-radius:12px;margin-top:8px;padding:14px 16px;font-weight:500;font-size:16px;width:100%}
+.room-input{letter-spacing:.18em}
+.room-input::placeholder{letter-spacing:0}
+.choices{display:grid;grid-template-columns:repeat(8,1fr);gap:clamp(4px,.55vw,10px);margin-top:10px}
+.choices button{border:2px solid transparent;border-radius:100%;padding:3px;aspect-ratio:1}
+.choices button[aria-pressed=true]{border-color:#16432e}
+.choices button:hover{transform:scale(1.1)}
+.welcome form>p[role=alert]{color:#ac351e;font-size:14px}
+.lobby .primary{width:100%;justify-content:center;font-weight:600;padding:16px;border-radius:13px;background:#194531;color:white;margin-top:24px;box-shadow:0 7px 16px #193f3017}
+.lobby .primary:hover{background:#276344}
+.lobby footer{justify-content:center;gap:4px;padding:30px 0}
+.lobby footer a{font-weight:700;color:#214835}
+.instructions{margin:auto;background:#fffaf0;color:#193f30;border-radius:24px;padding:28px;width:min(92%,470px)}
+.instructions::backdrop{background:#172b23aa}
+.instructions button{float:right}
+.instructions ol{list-style:decimal;padding-left:24px}
+.instructions li{padding:6px}
+@media(max-width:800px){
+  .welcome{display:flex;flex-direction:column;gap:26px;padding:16px 0 10px}
+  .showcase{width:100%}
+  .art{width:clamp(140px,26vh,235px)}
+  .caption{margin-top:24px;gap:10px}
+  .caption button{padding:4px}
+  .caption h2{font-size:18px}
+  .lobby header{padding:16px 0}
+  .wordmark{font-size:18px;gap:5px}
+  .wordmark svg{width:28px}
+  .guide{font-size:12px;gap:4px}
+  .welcome h1{margin:6px 0;font-size:34px}
+  .welcome form>p{font-size:14px}
+  .modes,.lobby label,.lobby fieldset,.lobby .primary{margin-top:14px;margin-bottom:0}
+  .choices{gap:2px}
+  .choices button{padding:2px}
+  .lobby footer{padding:20px 0}
+}
