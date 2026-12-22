@@ -1,3 +1,4 @@
+import { RoomBar } from "./RoomBar";
 import {designs} from "../lib/designs";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PookkalamScene, type ViewPreset } from "../three/PookkalamScene";
@@ -15,7 +16,7 @@ import { FlowerLegend } from "./FlowerLegend";
 import { ConfirmPopover, type PendingPaint } from "./ConfirmPopover";
 import { CompletionOverlay } from "./CompletionOverlay";
 import { Toast } from "./Toast";
-import { Eye, EyeOff, LogOut, X, BarChart3 } from "lucide-react";
+import { Eye, EyeOff, X, BarChart3 } from "lucide-react";
 
 type Props = ReturnType<typeof useRoom>;
 export function CarpetLayout({room,change,busy,issue}:Props) {
@@ -25,7 +26,7 @@ export function CarpetLayout({room,change,busy,issue}:Props) {
   const [color, setColor] = useState<PaletteColor>("orange");
   const [pending, setPending] = useState<PendingPaint | null>(null);
   const [hovered, setHovered] = useState<Section | null>(null);
-  const [view, setView] = useState<ViewPreset>("angled");
+  const [view, setView] = useState<ViewPreset>("top");
   const [showTarget, setShowTarget] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [completionDismissed, setCompletionDismissed] = useState(false);
@@ -66,40 +67,12 @@ export function CarpetLayout({room,change,busy,issue}:Props) {
 
   return (
     <div className="relative h-full w-full overflow-hidden flex flex-col">
-      {/* Floating Header / Navigation Bar */}
-      <nav className="absolute left-1/2 -translate-x-1/2 top-2 sm:top-4 z-40 w-full max-w-5xl px-2.5 sm:px-4 pointer-events-none">
-        <div className="glass flex items-center justify-between rounded-full px-3.5 sm:px-5 py-2 sm:py-2.5 shadow-soft pointer-events-auto w-full">
-          {/* Logo Branding */}
-          <div className="flex items-center gap-1.5 sm:gap-2 select-none shrink-0">
-            <span className="text-lg sm:text-xl">🌼</span>
-            <div className="leading-none">
-              <span className="font-display text-xs sm:text-sm font-bold tracking-tight text-forest-950">
-                Virtual Pookalam
-              </span>
-              <span className="hidden md:inline-block ml-2 text-[10px] font-bold uppercase tracking-wider text-amber-800 bg-amber-100/90 px-2.5 py-0.5 rounded-full border border-amber-300 shadow-2xs">
-                {room!.code}
-              </span>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3"><div>
-              <span className="text-xs font-semibold text-forest-900">{user.name}</span>
-            </div>
-            <button
-              onClick={()=>void change("leave")}
-              title="Leave room"
-              className="rounded-full p-1.5 text-forest-600 transition-colors hover:bg-forest-100 hover:text-forest-950 cursor-pointer"
-            >
-              <LogOut className="size-4" />
-            </button>
-          </div>
-        </div>
-      </nav>
+      <RoomBar room={room!} change={change} busy={busy} notify={showToast} name={design.name} />
 
       {/* Main View Container */}
-      <div className="relative flex-1 w-full h-full overflow-hidden">
+      <div className="relative flex-1 w-full min-h-0 overflow-hidden bg-[#15171f]">
         <div className="absolute inset-0 z-10">
-          <PookkalamScene sections={design.sections}
+          <div className="absolute inset-0 bottom-32 md:bottom-0 md:right-[350px]"><PookkalamScene sections={design.sections}
             selectedId={pending?.section.id ?? null}
             view={view}
             showTarget={showTarget}
@@ -107,12 +80,11 @@ export function CarpetLayout({room,change,busy,issue}:Props) {
             onSelect={onSelect}
             onHover={setHovered}
             onBackgroundClick={onBackgroundClick}
-          />
+          /></div>
 
           {/* ========================================================= */}
           {/* MOBILE TOOLBAR & PALETTE BAR (Only on small screens)     */}
           {/* ========================================================= */}
-          {(
             <div className="md:hidden fixed bottom-3 inset-x-3 z-30 pointer-events-auto flex flex-col gap-2">
               {/* Horizontal Scrollable Flower Color Swatch Bar */}
               <div className="glass rounded-2xl p-1.5 shadow-lg border border-white/60">
@@ -122,7 +94,7 @@ export function CarpetLayout({room,change,busy,issue}:Props) {
               {/* Bottom Quick Action Bar */}
               <div className="glass flex items-center justify-between rounded-full px-3 py-1.5 shadow-lg border border-white/60">
                 {/* 3D View Presets Pills */}
-                <div className="flex items-center gap-1 bg-forest-950/5 p-0.5 rounded-full text-xs">
+                <div className="flex items-center gap-0.5 bg-forest-950/5 p-0.5 rounded-full text-xs">
                   {(["top", "tilted", "angled"] as const).map((v) => (
                     <button
                       key={v}
@@ -144,17 +116,15 @@ export function CarpetLayout({room,change,busy,issue}:Props) {
                   className="flex items-center gap-1.5 rounded-full bg-forest-grad px-3.5 py-1.5 text-xs font-bold text-white shadow-soft cursor-pointer active:scale-95 transition-transform"
                 >
                   <BarChart3 className="size-3.5" />
-                  Stats & Info
+                  Stats
                 </button>
               </div>
             </div>
-          )}
 
           {/* ========================================================= */}
           {/* DESKTOP WORKSPACE SIDEBAR PANEL (Only on md+ screens)    */}
           {/* ========================================================= */}
-          {(
-            <aside className="hidden md:block scroll-slim glass absolute top-24 bottom-4 right-4 w-[330px] rounded-4xl border border-forest-100 p-5 shadow-card overflow-y-auto z-20">
+            <aside className="hidden md:block scroll-slim glass absolute top-4 bottom-4 right-4 w-[330px] rounded-4xl border border-forest-100 p-5 shadow-card overflow-y-auto z-20">
               <div className="space-y-5">
                 <ProgressMeter />
                 <div className="h-px bg-forest-100" />
@@ -178,7 +148,6 @@ export function CarpetLayout({room,change,busy,issue}:Props) {
                 <Leaderboard meId={user.id} />
               </div>
             </aside>
-          )}
 
           {/* ========================================================= */}
           {/* MOBILE STATS & INFO SHEET MODAL                          */}
