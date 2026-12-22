@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { type Req, type Res, Problem, json, readBody } from "./_lib/http.js";
 import { createCode, guestName, issueSession, remember, sessionDigest } from "./_lib/guest.js";
 import { prisma } from "./_lib/prisma.js";
-import { getDesign } from "../src/lib/designs.js";
+import { designs, getDesign } from "../src/lib/designs.js";
 import { PALETTE_COLORS, type PaletteColor } from "../src/lib/palette.js";
 import type { Snapshot } from "../src/lib/room.js";
 
@@ -70,7 +70,7 @@ async function snapshot(req: Req, code: string): Promise<Snapshot> {
 }
 
 async function create(name: string, designId: string) {
-  if (!getDesign(designId)) throw new Problem(400, "Choose a design.");
+  if (!designs.some((d) => d.id === designId)) throw new Problem(400, "Choose a design.");
   const { secret, digest } = issueSession();
   for (let attempt = 0; attempt < 5; attempt++) {
     const code = createCode();

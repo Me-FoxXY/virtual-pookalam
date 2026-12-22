@@ -78,12 +78,12 @@ function mixHex(a: string, b: string, t: number): string {
  * guide. Painting then "lights it up" to the vivid colour.
  */
 export function ghostHexOf(color: PaletteColor): string {
-  return mixHex(hexOf(color), GHOST_BASE, 0.61);
+  return mixHex(hexOf(color), GHOST_BASE, 0.46);
 }
 
 /** Stronger preview of the target colour, used by the "show finished" toggle. */
 export function previewHexOf(color: PaletteColor): string {
-  return mixHex(hexOf(color), GHOST_BASE, 0.13);
+  return mixHex(hexOf(color), GHOST_BASE, 0.05);
 }
 
 /**

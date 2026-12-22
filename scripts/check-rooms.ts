@@ -26,7 +26,7 @@ for (const d of designs) {
 const host = browser(),
   guest = browser(),
   outsider = browser();
-const create = { designId: "lotus", name: "Tester" };
+const create = { designId: "lotus-v2", name: "Tester" };
 const { code: a } = await host("", "create", create, 201);
 const { code: b } = await host("", "create", create, 201);
 assert.match(a, /^[A-HJ-NP-Z2-9]{6}$/);
@@ -34,9 +34,9 @@ assert.notEqual(a, b);
 await guest(a, "", {}, 401);
 await guest(a, "join", { name: "tester" }, 409);
 await guest(a, "join", { name: "Guest" });
-const paint = { sectionId: "lotus-1", color: "red", generation: 0 };
+const paint = { sectionId: "lotus-v2-1", color: "red", generation: 0 };
 await guest(b, "paint", paint, 401);
-await guest(a, "paint", { ...paint, sectionId: "royal-1" }, 400);
+await guest(a, "paint", { ...paint, sectionId: "royal-v2-1" }, 400);
 await guest(a, "paint", { ...paint, color: "blue" }, 400);
 await guest(a, "reset", {}, 403);
 await guest(a, "close", {}, 403);

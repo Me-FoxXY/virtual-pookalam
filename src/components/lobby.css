@@ -305,3 +305,13 @@
     padding: 20px 0;
   }
 }
+
+.petal-surface {
+  position: absolute;
+  inset: 0.45%;
+  border-radius: 50%;
+  pointer-events: none;
+  background-size: 29%;
+  mix-blend-mode: soft-light;
+  opacity: 0.85;
+}

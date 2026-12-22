@@ -14,6 +14,7 @@ export interface Section {
   correctColor: PaletteColor;
   /** Closed polygon outline in 2D design units (centre at origin). */
   shape: [number, number][];
+  holes?: [number, number][][];
   /** Centroid in design units — animation origin + label anchor. */
   centroid: [number, number];
 }

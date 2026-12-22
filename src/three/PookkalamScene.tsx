@@ -23,6 +23,8 @@ function getPresets(mult: number): Record<ViewPreset, { pos: THREE.Vector3; targ
 }
 
 interface SceneProps {
+  fitRequest: number;
+  onZoom: (zoomed: boolean) => void;
   sections: Section[];
   selectedId: string | null;
   view: ViewPreset;
@@ -106,7 +108,7 @@ export function PookkalamScene(props: SceneProps) {
         />
       </Suspense>
 
-      <SceneControls view={props.view} reducedMotion={props.reducedMotion} />
+      <SceneControls {...props} />
 
       <EffectComposer enableNormalPass={false}>
         <Bloom intensity={0.7} luminanceThreshold={0.5} luminanceSmoothing={0.9} mipmapBlur radius={0.65} />
@@ -194,7 +196,7 @@ function Carpet({ sections, selectedId, showTarget, reducedMotion, onSelect, onH
   );
 }
 
-function SceneControls({ view, reducedMotion }: { view: ViewPreset; reducedMotion: boolean }) {
+function SceneControls({ view, reducedMotion, fitRequest, onZoom }: SceneProps) {
   const controls = useRef<OrbitControlsImpl>(null);
   const { camera, invalidate } = useThree();
   const tweening = useRef(true);
@@ -211,13 +213,13 @@ function SceneControls({ view, reducedMotion }: { view: ViewPreset; reducedMotio
     tweening.current = true;
     invalidate();
     setAutoRotate(false);
-  }, [view, mult, invalidate]);
+  }, [view, mult, invalidate, fitRequest]);
 
   useFrame((_, dt) => {
     if (!tweening.current) return;
     invalidate();
     const goal = presets[view];
-    const k = Math.min(1, dt * 3.2);
+    const k = reducedMotion ? 1 : Math.min(1, dt * 5);
     camera.position.lerp(goal.pos, k);
     controls.current?.target.lerp(goal.target, k);
     controls.current?.update();
@@ -246,13 +248,15 @@ function SceneControls({ view, reducedMotion }: { view: ViewPreset; reducedMotio
       enableDamping
       dampingFactor={0.08}
       enablePan={false}
-      minDistance={6}
+      minDistance={mult * 6.6}
+      onChange={() => onZoom(camera.position.length() < presets[view].pos.length() * 0.9)}
       maxDistance={Math.max(45, mult * 22)}
       maxPolarAngle={Math.PI / 2.05}
       touches={{ ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN }}
       autoRotate={view !== "top" && autoRotate && !reducedMotion}
       autoRotateSpeed={0.45}
       onStart={() => {
+        tweening.current = false;
         setAutoRotate(false);
         if (idleTimer.current) clearTimeout(idleTimer.current);
       }}

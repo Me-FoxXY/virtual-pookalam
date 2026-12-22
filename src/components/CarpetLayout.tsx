@@ -1,5 +1,6 @@
+import { Pattern } from "./Pattern";
 import { RoomBar } from "./RoomBar";
-import { designs } from "../lib/designs";
+import { getDesign } from "../lib/designs";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PookkalamScene, type ViewPreset } from "../three/PookkalamScene";
 import type { useRoom } from "../hooks/useRoom";
@@ -22,11 +23,13 @@ type Session = ReturnType<typeof useRoom>;
 type Props = Omit<Session, "room"> & { room: NonNullable<Session["room"]> };
 export function CarpetLayout({ room, change, busy, issue }: Props) {
   const user = room.members.find((m) => m.id === room.me)!;
-  const design = designs.find((d) => d.id === room.designId)!;
+  const design = getDesign(room.designId)!;
   const reducedMotion = useReducedMotion();
   const [color, setColor] = useState<PaletteColor>("orange");
   const [pending, setPending] = useState<PendingPaint | null>(null);
   const [hovered, setHovered] = useState<Section | null>(null);
+  const [fitRequest, fit] = useState(0);
+  const [zoomed, setZoomed] = useState(false);
   const [view, setView] = useState<ViewPreset>("top");
   const [showTarget, setShowTarget] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -79,6 +82,8 @@ export function CarpetLayout({ room, change, busy, issue }: Props) {
         <div className="absolute inset-0 z-10">
           <div className="absolute inset-0 bottom-32 md:bottom-0 md:right-[350px]">
             <PookkalamScene
+              fitRequest={fitRequest}
+              onZoom={setZoomed}
               sections={design.sections}
               selectedId={pending?.section.id ?? null}
               view={view}
@@ -88,6 +93,20 @@ export function CarpetLayout({ room, change, busy, issue }: Props) {
               onHover={setHovered}
               onBackgroundClick={onBackgroundClick}
             />
+            {zoomed && (
+              <button
+                className="absolute top-3 left-3 cursor-pointer rounded-2xl bg-canvas p-2 font-semibold text-xs text-forest-950 shadow-card"
+                onClick={() => {
+                  setView("top");
+                  fit((n) => n + 1);
+                }}
+              >
+                <span className="block mx-auto size-12 md:size-20 mb-1">
+                  <Pattern design={design} />
+                </span>
+                Fit view
+              </button>
+            )}
           </div>
 
           {/* ========================================================= */}

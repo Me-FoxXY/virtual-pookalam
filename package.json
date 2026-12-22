@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "test:designs": "tsx scripts/check-designs.ts",
     "test:rooms": "tsx scripts/check-rooms.ts",
     "db:deploy": "prisma migrate deploy",
     "build": "prisma generate && tsc -b && vite build",

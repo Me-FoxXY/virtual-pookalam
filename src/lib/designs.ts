@@ -1,173 +1,235 @@
-import { SECTIONS } from "../generated/pookkalam.geometry.js";
 import { codeFor, type PaletteColor as Color } from "./palette.js";
 import type { Section } from "./types.js";
+import { getDesign as previousDesign } from "./previousDesigns.js";
 
 type Point = [number, number];
-type Edge = (angle: number) => number;
-const circle =
-  (r: number): Edge =>
-  () =>
-    r;
-const wave =
-  (r: number, depth: number, n: number, offset = 0): Edge =>
-  (a) =>
-    r + depth * Math.cos(n * a + offset);
-const star =
-  (r: number, depth: number, n: number): Edge =>
-  (a) =>
-    r + depth * (1 - (2 * Math.acos(Math.cos(n * a))) / Math.PI);
-const turn = Math.PI * 2;
-const point = (r: number, a: number): Point => [r * Math.cos(a), r * Math.sin(a)];
+type Outline = Point[];
+export interface Design {
+  id: string;
+  name: string;
+  difficulty: string;
+  sections: Section[];
+}
+const turn = 2 * Math.PI;
+const polar = (r: number, a: number): Point => [r * Math.cos(a), r * Math.sin(a)];
+function curve(fn: (angle: number) => Point, count = 96): Outline {
+  return Array.from({ length: count }, (_, i) => fn((turn * i) / count));
+}
+function oval(x: number, y: number, w: number, h = w): Outline {
+  return curve((a) => [x + w * Math.cos(a), y + h * Math.sin(a)], w > 220 ? 160 : 48);
+}
+function scallop(r: number, depth: number, n: number, sharp = false): Outline {
+  return curve(
+    (a) => polar(r + depth * (sharp ? 1 - (2 * Math.acos(Math.cos(n * a))) / Math.PI : Math.cos(n * a)), a),
+    n * 24,
+  );
+}
 
-function pattern(id: string) {
+// Measure petal width as an angle. Even the swept petals stay in their own
+// arc because the rotation varies continuously with the distance from centre.
+function leaf(lo: number, hi: number, axis: number, width: number, sweep = 0, roundness = 0.8) {
+  const edge = (i: number, sign: number) => {
+    const t = i / 32,
+      r = lo + (hi - lo) * t;
+    return polar(r, axis + sweep * (r / 500) + sign * width * Math.sin(Math.PI * t) ** roundness);
+  };
+  return [
+    ...Array.from({ length: 33 }, (_, i) => edge(i, 1)),
+    ...Array.from({ length: 31 }, (_, i) => edge(31 - i, -1)),
+  ];
+}
+
+function create(
+  key: string,
+  name: string,
+  difficulty: string,
+  draw: (kit: ReturnType<typeof tools>) => void,
+): Design {
+  const id = key + "-v2";
   const sections: Section[] = [];
-  let ring = 0;
-  let inner = circle(0);
-  function add(shape: Point[], color: Color) {
+  const kit = tools(id, sections);
+  draw(kit);
+  return { id, name, difficulty, sections };
+}
+
+// Each inlay is cut out of its parent. This keeps one continuous paintable
+// border around a motif and makes the SVG and 3D hit areas agree.
+function tools(id: string, sections: Section[]) {
+  function inset(parent: Section | null, shape: Outline, color: Color) {
+    const ring = parent ? parent.ring + 1 : 0;
     const centroid = shape.reduce<Point>(
       ([x, y], [a, b]) => [x + a / shape.length, y + b / shape.length],
       [0, 0],
     );
-    sections.push({
+    const section: Section = {
       id: id + "-" + sections.length,
       ring,
       band: id,
-      shape,
-      centroid,
-      code: codeFor(color, 1 + (ring % 7)),
+      code: codeFor(color, (ring % 7) + 1),
       correctColor: color,
-    });
-  }
-  // Sample both boundaries in polar coordinates. Shared contours keep the
-  // points of each petal aligned with the neighbouring band.
-  function band(count: number, outer: Edge, colors: Color[], offset = 0) {
-    const steps = Math.max(6, Math.ceil(288 / count));
-    for (let i = 0; i < count; i++) {
-      const angles = Array.from(
-        { length: steps + 1 },
-        (_, j) => (turn * (i + offset + (j / steps - 0.5) * 0.98)) / count,
-      );
-      const shape = angles.map((a) => point(outer(a) - 3, a));
-      if (ring) shape.push(...angles.reverse().map((a) => point(inner(a) + 3, a)));
-      else shape.push([0, 0]);
-      add(shape, colors[i % colors.length]);
-    }
-    inner = outer;
-    ring++;
-  }
-  if (id === "lotus") {
-    band(8, circle(75), ["yellow", "orange"]);
-    band(8, wave(152, 53, 8), ["pink"]);
-    band(8, wave(268, 53, 8, Math.PI), ["lavender", "white"], 0.5);
-    band(8, wave(390, 59, 8), ["pink", "red"]);
-    band(16, circle(465), ["green", "yellow"], 0.5);
-    band(24, circle(500), ["maroon"]);
-  } else if (id === "marigold") {
-    band(6, circle(70), ["maroon"]);
-    band(12, wave(141, 38, 12), ["yellow"]);
-    band(12, circle(205), ["orange"], 0.5);
-    band(12, wave(295, 60, 12), ["white", "yellow"]);
-    band(12, circle(380), ["red"], 0.5);
-    band(24, circle(440), ["saffron", "orange"]);
-    band(24, circle(500), ["green", "yellow"]);
-  } else if (id === "star") {
-    band(8, star(95, 45, 8), ["yellow"]);
-    band(16, star(163, 45, 8), ["maroon", "red"], 0.5);
-    band(16, star(259, 90, 8), ["white", "yellow"], 0.5);
-    band(16, star(320, 90, 8), ["orange", "saffron"], 0.5);
-    band(16, star(365, 90, 8), ["maroon"], 0.5);
-    band(16, circle(465), ["green"], 0.5);
-    band(48, circle(500), ["yellow", "white", "orange"]);
-  } else if (id === "sunflower") {
-    band(6, circle(68), ["maroon", "red"]);
-    band(12, circle(130), ["maroon"], 0.5);
-    band(16, wave(235, 82, 16), ["yellow"]);
-    band(16, wave(390, 61, 16, Math.PI), ["orange"], 0.5);
-    band(32, circle(500), ["green"], 0.5);
-  } else if (id === "peacock") {
-    band(12, wave(80, 22, 12), ["yellow"]);
-    band(24, circle(152), ["green", "white"], 0.5);
-    band(12, wave(241, 61, 12), ["purple"]);
-    band(24, wave(279, 61, 12), ["lavender", "pink"], 0.5);
-    band(24, wave(315, 61, 12), ["yellow"], 0.5);
-    band(24, wave(356, 61, 12), ["green"], 0.5);
-    band(24, wave(391, 61, 12), ["white"], 0.5);
-    band(24, circle(468), ["purple", "green"], 0.5);
-    band(48, circle(500), ["green", "yellow"]);
-  } else if (id === "royal") {
-    band(10, star(64, 26, 10), ["yellow"]);
-    band(20, star(109, 26, 10), ["red", "maroon"], 0.5);
-    band(20, circle(150), ["white", "pink"], 0.5);
-    band(20, wave(219, 53, 20), ["purple", "lavender"]);
-    band(40, wave(249, 53, 20), ["yellow"], 0.5);
-    band(40, circle(323), ["red", "maroon"], 0.5);
-    band(40, star(387, 49, 20), ["orange", "yellow"], 0.5);
-    band(40, star(420, 49, 20), ["white"], 0.5);
-    band(40, circle(478), ["pink", "purple"], 0.5);
-    band(60, circle(500), ["maroon", "yellow", "maroon"]);
-  } else if (id === "mahabali") {
-    // A crowned Mahabali in flower mosaic, framed with a circular garland.
-    const key: Record<string, Color> = {
-      Y: "yellow",
-      W: "white",
-      M: "maroon",
-      R: "red",
-      O: "orange",
-      G: "green",
+      shape,
+      holes: [],
+      centroid,
     };
-    const rows = [
-      "GGGGGGGYGGGGGGG",
-      "GGGGGGYRYGGGGGG",
-      "GGYGGYYWYYGGYGG",
-      "GGYYYYYYYYYYYGG",
-      "GGYRYGYRYGYRYGG",
-      "GGYYYYYYYYYYYGG",
-      "GGMOOOWWWOOOMGG",
-      "GYMOOOOROOOOMYG",
-      "GYOOMMOOOMMOOYG",
-      "GYOOWMOOOMWOOYG",
-      "GGMOOOOOOOOOMGG",
-      "GYMOMOMMMOMOMYG",
-      "GYMOOMMRMMOOMYG",
-      "GGMOOOOWOOOOMGG",
-      "GGGMMOOOOOMMGGG",
-      "GGWWYMMMMMYWWGG",
-      "GWRWWYYRYYWWRWG",
-    ];
-    rows.forEach((row, j) =>
-      [...row].forEach((c, i) => {
-        const x = (i - 7) * 38,
-          y = (8 - j) * 38;
-        if (Math.hypot(x, y) < 367)
-          add(
-            [
-              [x - 16, y - 16],
-              [x + 16, y - 16],
-              [x + 16, y + 16],
-              [x - 16, y + 16],
-            ],
-            key[c],
-          );
-      }),
+    parent?.holes?.push(shape);
+    sections.push(section);
+    return section;
+  }
+  function rings(base: Section | null, ...bands: [number, Color][]) {
+    for (const [r, color] of bands) base = inset(base, oval(0, 0, r), color);
+    return base!;
+  }
+  function petals(
+    base: Section,
+    count: number,
+    lo: number,
+    hi: number,
+    colors: Color[],
+    width = 0.92,
+    sweep = 0,
+    offset = 0,
+    roundness = 0.8,
+  ) {
+    return Array.from({ length: count }, (_, i) =>
+      inset(
+        base,
+        leaf(lo, hi, (turn * (i + offset)) / count, (Math.PI * width) / count, sweep, roundness),
+        colors[i % colors.length],
+      ),
     );
-    ring++;
-    inner = circle(390);
-    band(32, circle(431), ["yellow", "white"]);
-    band(32, circle(465), ["orange", "red"]);
-    band(32, circle(500), ["maroon"]);
-  } else throw new Error("Unknown design");
-  return sections;
+  }
+  function beads(base: Section, n: number, r: number, size: number, colors: Color[], offset = 0) {
+    for (let i = 0; i < n; i++) {
+      const [x, y] = polar(r, (turn * (i + offset)) / n);
+      inset(base, oval(x, y, size), colors[i % colors.length]);
+    }
+  }
+  return { inset, rings, petals, beads };
 }
 
-export const designs = [
-  { id: "traditional", name: "Traditional Athapookalam", difficulty: "Medium", sections: SECTIONS },
-  { id: "lotus", name: "Lotus Bloom", difficulty: "Easy", sections: pattern("lotus") },
-  { id: "marigold", name: "Marigold Mandala", difficulty: "Easy", sections: pattern("marigold") },
-  { id: "star", name: "Kerala Star", difficulty: "Medium", sections: pattern("star") },
-  { id: "sunflower", name: "Sunflower", difficulty: "Easy", sections: pattern("sunflower") },
-  { id: "peacock", name: "Peacock Elegance", difficulty: "Hard", sections: pattern("peacock") },
-  { id: "royal", name: "Royal Mandala", difficulty: "Hard", sections: pattern("royal") },
-  { id: "mahabali", name: "Mahabali", difficulty: "Expert", sections: pattern("mahabali") },
+export const designs: Design[] = [
+  create("traditional", "Traditional Athapookalam", "Medium", ({ rings, petals, inset }) => {
+    const bed = rings(null, [500, "green"], [478, "maroon"], [454, "yellow"], [428, "orange"]);
+    const flower = inset(bed, scallop(365, 53, 12, true), "maroon");
+    petals(flower, 12, 147, 397, ["white", "yellow"], 0.94).forEach((p, i) => {
+      inset(p, leaf(184, 340, (i * turn) / 12, 0.126), i % 2 ? "red" : "green");
+    });
+    const middle = rings(flower, [137, "yellow"], [113, "red"]);
+    petals(middle, 8, 36, 106, ["orange", "white"], 0.9, 0.85);
+    rings(middle, [30, "yellow"]);
+  }),
+  create("lotus", "Lotus Bloom", "Easy", ({ rings, petals, inset }) => {
+    const bed = rings(null, [500, "maroon"], [476, "yellow"], [450, "green"]);
+    petals(bed, 8, 337, 439, ["white"], 0.49, 0, 0.5);
+    const blossom = inset(bed, scallop(362, 72, 8), "maroon");
+    petals(blossom, 8, 214, 408, ["pink"], 0.57, 0, 0, 0.65);
+    const heart = inset(blossom, scallop(177, 27, 8), "white");
+    petals(heart, 8, 63, 191, ["pink", "red"], 0.92);
+    rings(heart, [55, "orange"], [32, "yellow"]);
+  }),
+  create("marigold", "Marigold Swirl", "Easy", ({ rings, petals }) => {
+    const bed = rings(null, [500, "maroon"], [470, "orange"], [438, "yellow"], [408, "red"]);
+    petals(bed, 8, 116, 398, ["white", "yellow"], 0.96, 1.45, 0, 0.45);
+    const core = rings(bed, [106, "orange"], [83, "green"]);
+    petals(core, 6, 24, 75, ["yellow"], 0.94, -1.4);
+    rings(core, [19, "maroon"]);
+  }),
+  create("star", "Kerala Star", "Medium", ({ rings, inset, petals, beads }) => {
+    const bed = rings(null, [500, "green"], [475, "maroon"]);
+    beads(bed, 10, 422, 27, ["yellow"], 0.5);
+    let field = bed;
+    for (const [r, c] of [
+      [410, "red"],
+      [366, "orange"],
+      [322, "yellow"],
+      [278, "white"],
+      [234, "green"],
+    ] as const)
+      field = inset(field, scallop(r, 52, 10, true), c);
+    petals(field, 10, 72, 255, ["yellow", "orange"], 0.78);
+    rings(field, [63, "maroon"], [38, "white"]);
+  }),
+  create("sunflower", "Sunflower", "Easy", ({ rings, petals, inset, beads }) => {
+    const bed = rings(null, [500, "yellow"], [472, "green"]);
+    petals(bed, 14, 166, 457, ["yellow", "orange"], 0.99, 0.17, 0, 0.52).forEach((p, i) => {
+      inset(p, leaf(205, 383, (i * turn) / 14, 0.105, 0.17), i % 2 ? "saffron" : "orange");
+    });
+    const heart = rings(bed, [157, "orange"], [130, "maroon"]);
+    beads(heart, 10, 91, 19, ["yellow"]);
+    rings(heart, [56, "red"], [31, "yellow"]);
+  }),
+  create("peacock", "Peacock Feathers", "Hard", ({ rings, petals, inset }) => {
+    const bed = rings(null, [500, "purple"], [476, "yellow"], [453, "green"]);
+    petals(bed, 10, 127, 442, ["maroon"], 0.96, 0.56, 0, 0.55).forEach((p, i) => {
+      const axis = (i * turn) / 10;
+      const eye = inset(p, leaf(163, 414, axis, 0.228, 0.56, 0.59), "yellow");
+      const violet = inset(eye, leaf(204, 385, axis, 0.162, 0.56, 0.62), "purple");
+      inset(violet, leaf(261, 358, axis, 0.085, 0.56, 0.54), "lavender");
+    });
+    const heart = rings(bed, [116, "white"], [93, "purple"]);
+    petals(heart, 8, 30, 84, ["pink", "yellow"], 0.92, -0.8);
+    rings(heart, [24, "yellow"]);
+  }),
+  create("royal", "Royal Mandala", "Hard", ({ rings, petals, beads, inset }) => {
+    const bed = rings(null, [500, "maroon"], [474, "pink"]);
+    beads(bed, 16, 432, 24, ["yellow", "white"], 0.5);
+    const outer = inset(bed, scallop(385, 64, 16), "purple");
+    petals(outer, 16, 262, 425, ["lavender", "white"], 0.64);
+    const inner = rings(outer, [251, "yellow"], [222, "maroon"]);
+    petals(inner, 12, 82, 214, ["pink", "orange"], 0.96, 0.6);
+    const heart = rings(inner, [74, "white"], [56, "red"]);
+    rings(heart, [30, "yellow"]);
+  }),
+  create("mahabali", "Mahabali", "Expert", ({ rings, inset, petals }) => {
+    const border = rings(null, [500, "maroon"], [478, "orange"]);
+    petals(border, 24, 391, 468, ["white", "yellow"], 0.92, 0.55);
+    const bed = rings(border, [380, "yellow"], [356, "green"]);
+    const hair = inset(bed, oval(0, -116, 245, 218), "maroon");
+    const face = inset(hair, oval(0, -111, 183, 188), "orange");
+    // A curved crown, a tilak, almond-shaped eyes and a curled moustache.
+    const crown = inset(
+      bed,
+      curve((a) => [221 * Math.cos(a), 221 + Math.sin(a) * (95 + 12 * Math.cos(4 * a))]),
+      "maroon",
+    );
+    const gold = inset(crown, oval(0, 221, 199, 76), "yellow");
+    for (const side of [-1, 1]) {
+      inset(gold, oval(side * 119, 208, 29), "red");
+      const earring = inset(hair, oval(side * 212, -112, 20, 42), "yellow");
+      inset(earring, oval(side * 213, -114, 10, 19), "pink");
+      inset(
+        face,
+        curve((a) => [side * (77 + 54 * Math.cos(a)), 18 + 14 * Math.sin(a) - 18 * Math.cos(a) ** 2]),
+        "maroon",
+      );
+      const eye = inset(
+        face,
+        curve((a) => [
+          side * (80 + 51 * Math.cos(a)),
+          -36 + 23 * Math.sin(a) * Math.abs(Math.sin(a)) ** 0.45,
+        ]),
+        "white",
+      );
+      inset(eye, oval(side * 72, -36, 15, 18), "maroon");
+    }
+    const jewel = inset(gold, oval(0, 210, 51, 59), "red");
+    inset(jewel, oval(0, 210, 23, 31), "white");
+    inset(face, oval(0, 38, 14, 28), "red");
+    inset(
+      face,
+      curve((a) => {
+        const x = Math.cos(a);
+        return [142 * x, -117 + 28 * Math.sin(a) + 49 * x ** 6 - 24 * Math.sin(Math.PI * x) ** 2];
+      }),
+      "maroon",
+    );
+    inset(
+      face,
+      curve((a) => [78 * Math.cos(a), -206 + 15 * Math.sin(a) + 25 * Math.cos(a) ** 2]),
+      "white",
+    );
+    inset(hair, oval(0, -314, 48, 8), "yellow");
+  }),
 ];
-export type Design = (typeof designs)[number];
-export const getDesign = (id: string) => designs.find((d) => d.id === id);
+
+export const getDesign = (id: string) => designs.find((d) => d.id === id) ?? previousDesign(id);

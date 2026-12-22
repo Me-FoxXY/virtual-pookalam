@@ -1,3 +1,4 @@
+import { petalSurface } from "../lib/petalSurface";
 import { useRef, useState, type FormEvent } from "react";
 import { ArrowRight, ChevronLeft, ChevronRight, CircleHelp, Flower2, X } from "lucide-react";
 import { designs } from "../lib/designs";
@@ -5,6 +6,7 @@ import { send, messageFor } from "../lib/api";
 import { Pattern } from "./Pattern";
 import "./lobby.css";
 
+const petalUrl = petalSurface().toDataURL();
 function Blossom() {
   return (
     <svg width="36" height="36" viewBox="-20 -20 40 40" aria-hidden="true">
@@ -63,6 +65,11 @@ export function Lobby({ invite, issue }: { invite: string; issue: string }) {
         <div className="showcase">
           <div className="art">
             <Pattern design={join ? designs[0] : design} />
+            <span
+              aria-hidden="true"
+              className="petal-surface"
+              style={{ backgroundImage: "url(" + petalUrl + ")" }}
+            />
           </div>
           {!join && (
             <div className="caption">
