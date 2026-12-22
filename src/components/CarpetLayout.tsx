@@ -18,10 +18,11 @@ import { CompletionOverlay } from "./CompletionOverlay";
 import { Toast } from "./Toast";
 import { Eye, EyeOff, X, BarChart3 } from "lucide-react";
 
-type Props = ReturnType<typeof useRoom>;
+type Session = ReturnType<typeof useRoom>;
+type Props = Omit<Session,"room"> & {room: NonNullable<Session["room"]>};
 export function CarpetLayout({room,change,busy,issue}:Props) {
-  const user=room!.members.find(m=>m.id===room!.me)!;
-  const design=designs.find(d=>d.id===room!.designId)!;
+  const user=room.members.find(m=>m.id===room.me)!;
+  const design=designs.find(d=>d.id===room.designId)!;
   const reducedMotion = useReducedMotion();
   const [color, setColor] = useState<PaletteColor>("orange");
   const [pending, setPending] = useState<PendingPaint | null>(null);
@@ -58,16 +59,16 @@ export function CarpetLayout({room,change,busy,issue}:Props) {
   }, []);
 
   const onConfirm = useCallback(async () => {
-    if (!pending) return;
+    if (!pending || busy) return;
     const target = pending;
     setPending(null);
     const error=await change("paint",{sectionId:target.section.id,color});
     if(error)showToast(error);
-  },[pending,color,change,showToast]);
+  },[pending,color,change,showToast,busy]);
 
   return (
     <div className="relative h-full w-full overflow-hidden flex flex-col">
-      <RoomBar room={room!} change={change} busy={busy} notify={showToast} name={design.name} />
+      <RoomBar room={room} change={change} busy={busy} notify={showToast} name={design.name} />
 
       {/* Main View Container */}
       <div className="relative flex-1 w-full min-h-0 overflow-hidden bg-[#15171f]">
@@ -87,12 +88,12 @@ export function CarpetLayout({room,change,busy,issue}:Props) {
           {/* ========================================================= */}
             <div className="md:hidden fixed bottom-3 inset-x-3 z-30 pointer-events-auto flex flex-col gap-2">
               {/* Horizontal Scrollable Flower Color Swatch Bar */}
-              <div className="glass rounded-2xl p-1.5 shadow-lg border border-white/60">
+              <div className="bg-canvas rounded-2xl p-1.5 shadow-lg border border-white/60">
                 <ColorPalette selected={color} onSelect={setColor} variant="horizontal" />
               </div>
 
               {/* Bottom Quick Action Bar */}
-              <div className="glass flex items-center justify-between rounded-full px-3 py-1.5 shadow-lg border border-white/60">
+              <div className="bg-canvas flex items-center justify-between rounded-full px-3 py-1.5 shadow-lg border border-white/60">
                 {/* 3D View Presets Pills */}
                 <div className="flex items-center gap-0.5 bg-forest-950/5 p-0.5 rounded-full text-xs">
                   {(["top", "tilted", "angled"] as const).map((v) => (
@@ -124,7 +125,7 @@ export function CarpetLayout({room,change,busy,issue}:Props) {
           {/* ========================================================= */}
           {/* DESKTOP WORKSPACE SIDEBAR PANEL (Only on md+ screens)    */}
           {/* ========================================================= */}
-            <aside className="hidden md:block scroll-slim glass absolute top-4 bottom-4 right-4 w-[330px] rounded-4xl border border-forest-100 p-5 shadow-card overflow-y-auto z-20">
+            <aside className="hidden md:block scroll-slim bg-canvas absolute top-4 bottom-4 right-4 w-[330px] rounded-4xl border border-forest-100 p-5 shadow-card overflow-y-auto z-20">
               <div className="space-y-5">
                 <ProgressMeter />
                 <div className="h-px bg-forest-100" />
@@ -169,7 +170,7 @@ export function CarpetLayout({room,change,busy,issue}:Props) {
                   </div>
                   <button
                     onClick={() => setMobileStatsOpen(false)}
-                    className="p-1 rounded-full text-forest-600 hover:bg-forest-100 cursor-pointer"
+                    aria-label="Close stats" className="p-1 rounded-full text-forest-600 hover:bg-forest-100 cursor-pointer"
                   >
                     <X className="size-5" />
                   </button>

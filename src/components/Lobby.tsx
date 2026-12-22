@@ -37,7 +37,7 @@ export function Lobby({invite,issue}:{invite:string;issue:string}){
     </header>
     <section className="welcome">
       <div className="showcase">
-        <div className="art"><Pattern design={design}/></div>
+        <div className="art"><Pattern design={join?designs[0]:design}/></div>
         {!join && <div className="caption">
           <button type="button" aria-label="Previous design" onClick={()=>setIndex((index+designs.length-1)%designs.length)}><ChevronLeft/></button>
           <div aria-live="polite"><h2>{design.name}</h2><p>{design.difficulty} · {design.sections.length} petals</p></div>

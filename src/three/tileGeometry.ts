@@ -22,7 +22,7 @@ export function buildTileGeometry(section: Section): THREE.ExtrudeGeometry {
     depth: DEPTH,
     bevelEnabled: true,
     bevelThickness: BEVEL,
-    bevelSize: BEVEL,
+    bevelSize: 2,
     bevelOffset: -1,
     bevelSegments: 3,
     steps: 1,

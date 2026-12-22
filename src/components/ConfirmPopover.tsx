@@ -65,11 +65,11 @@ export function ConfirmPopover({ pending, color, busy, onConfirm, onCancel }: Pr
     if (!pending) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onCancel();
-      if (e.key === "Enter" && interactive) onConfirm();
+      if (e.key === "Enter" && interactive && !busy && !(e.target instanceof HTMLButtonElement)) onConfirm();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [pending, onCancel, onConfirm, interactive]);
+  }, [pending, onCancel, onConfirm, interactive,busy]);
 
   if (!pending) return null;
 
@@ -77,15 +77,12 @@ export function ConfirmPopover({ pending, color, busy, onConfirm, onCancel }: Pr
 
   // Smart Desktop Position Clamping
   const cardWidth = 260;
-  const cardHeight = 150;
+  const cardHeight = 220;
   const leftPos = Math.max(
     16,
     Math.min(window.innerWidth - cardWidth - 16, pending.screen.x - cardWidth / 2)
   );
-  const topPos =
-    pending.screen.y + 20 + cardHeight > window.innerHeight - 20
-      ? Math.max(16, pending.screen.y - cardHeight - 16)
-      : pending.screen.y + 20;
+  const topPos = Math.max(12, Math.min(window.innerHeight - cardHeight - 12,pending.screen.y + 20 + cardHeight > window.innerHeight - 20 ? pending.screen.y - cardHeight - 16 : pending.screen.y + 20));
 
   /** Guard all action handlers — reject anything during the guard window. */
   const guardedConfirm = () => {

@@ -17,7 +17,7 @@ export function ColorPalette({ selected, onSelect, variant = "grid" }: Props) {
             return (
               <button
                 key={c}
-                title={p.flower}
+                title={p.flower} aria-label={p.flower} aria-pressed={active}
                 onClick={() => onSelect(c)}
                 className={`group relative flex items-center gap-2 rounded-full px-3 py-1.5 border transition-all cursor-pointer select-none active:scale-95 ${
                   active
@@ -50,7 +50,7 @@ export function ColorPalette({ selected, onSelect, variant = "grid" }: Props) {
           return (
             <button
               key={c}
-              title={p.flower}
+              title={p.flower} aria-label={p.flower} aria-pressed={active}
               onClick={() => onSelect(c)}
               className={`group relative aspect-square rounded-xl border transition-all cursor-pointer active:scale-95 ${
                 active

@@ -24,12 +24,12 @@ async function limitEntry(req:Req){
 async function snapshot(req:Req,code:string):Promise<Snapshot>{
   const digest=sessionDigest(req,code);
   if(!digest) throw new Problem(401,"Join this room to start painting.");
-  const room=await prisma.room.findFirst({
+  const [room]=await prisma.$transaction([prisma.room.findFirst({
     where:{code,members:{some:{digest,active:true,removed:false}}},
     select:{code:true,designId:true,locked:true,closed:true,generation:true,revision:true,
       members:{select:{id:true,name:true,host:true,active:true,digest:true},orderBy:{id:"asc"}},
       cells:{select:{sectionId:true,color:true,filledBy:true,version:true}}}
-  });
+  })],{isolationLevel:"RepeatableRead"});
   if(!room) throw new Problem(401,"Your session ended. Join again to continue.");
   if(room.closed) throw new Problem(410,"The host has closed this room.");
   const me=room.members.find(m=>m.digest===digest && m.active);
