@@ -17,7 +17,9 @@ export function ColorPalette({ selected, onSelect, variant = "grid" }: Props) {
             return (
               <button
                 key={c}
-                title={p.flower} aria-label={p.flower} aria-pressed={active}
+                title={p.flower}
+                aria-label={p.flower}
+                aria-pressed={active}
                 onClick={() => onSelect(c)}
                 className={`group relative flex items-center gap-2 rounded-full px-3 py-1.5 border transition-all cursor-pointer select-none active:scale-95 ${
                   active
@@ -40,9 +42,7 @@ export function ColorPalette({ selected, onSelect, variant = "grid" }: Props) {
 
   return (
     <div>
-      <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-forest-700">
-        Your flower
-      </h3>
+      <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-forest-700">Your flower</h3>
       <div className="grid grid-cols-5 gap-2">
         {PALETTE_ORDER.map((c) => {
           const p = PALETTE[c];
@@ -50,7 +50,9 @@ export function ColorPalette({ selected, onSelect, variant = "grid" }: Props) {
           return (
             <button
               key={c}
-              title={p.flower} aria-label={p.flower} aria-pressed={active}
+              title={p.flower}
+              aria-label={p.flower}
+              aria-pressed={active}
               onClick={() => onSelect(c)}
               className={`group relative aspect-square rounded-xl border transition-all cursor-pointer active:scale-95 ${
                 active
@@ -59,9 +61,7 @@ export function ColorPalette({ selected, onSelect, variant = "grid" }: Props) {
               }`}
               style={{ backgroundColor: p.hex }}
             >
-              {active && (
-                <span className="absolute inset-0 rounded-xl ring-1 ring-inset ring-black/10" />
-              )}
+              {active && <span className="absolute inset-0 rounded-xl ring-1 ring-inset ring-black/10" />}
             </button>
           );
         })}

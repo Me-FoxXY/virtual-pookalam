@@ -16,7 +16,11 @@ function apiDevServer(): Plugin {
         const url = req.url ?? "";
         if (!url.startsWith("/api/")) return next();
         const path = url.split("?")[0].replace(/\/+$/, "");
-        if (path !== "/api/room") { res.statusCode = 404; res.end(); return; }
+        if (path !== "/api/room") {
+          res.statusCode = 404;
+          res.end();
+          return;
+        }
         const file = resolve(process.cwd(), path.slice(1) + ".ts"); // /api/foo -> api/foo.ts
         try {
           const mod = await server.ssrLoadModule(file);
@@ -34,7 +38,7 @@ function apiDevServer(): Plugin {
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "DATABASE_URL");
-  process.env.DATABASE_URL ||= env.DATABASE_URL;
+  if (env.DATABASE_URL) process.env.DATABASE_URL ||= env.DATABASE_URL;
   return {
     plugins: [react(), tailwindcss(), apiDevServer()],
     server: {
@@ -47,8 +51,7 @@ export default defineConfig(({ mode }) => {
       rollupOptions: {
         output: {
           manualChunks: {
-            three: ["three", "@react-three/fiber", "@react-three/drei"],
-            react: ["react", "react-dom"],
+            three: ["three"],
           },
         },
       },

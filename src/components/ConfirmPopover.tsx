@@ -34,9 +34,7 @@ const INTERACTION_GUARD_MS = 350;
  * Rendered via React Portal into document.body to escape ALL stacking contexts.
  */
 export function ConfirmPopover({ pending, color, busy, onConfirm, onCancel }: Props) {
-  const [isMobile, setIsMobile] = useState(
-    typeof window !== "undefined" ? window.innerWidth < 768 : false
-  );
+  const [isMobile, setIsMobile] = useState(typeof window !== "undefined" ? window.innerWidth < 768 : false);
 
   // Track when each new pending value appears so we can gate interactions.
   const appearedAt = useRef(0);
@@ -69,7 +67,7 @@ export function ConfirmPopover({ pending, color, busy, onConfirm, onCancel }: Pr
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [pending, onCancel, onConfirm, interactive,busy]);
+  }, [pending, onCancel, onConfirm, interactive, busy]);
 
   if (!pending) return null;
 
@@ -80,9 +78,17 @@ export function ConfirmPopover({ pending, color, busy, onConfirm, onCancel }: Pr
   const cardHeight = 220;
   const leftPos = Math.max(
     16,
-    Math.min(window.innerWidth - cardWidth - 16, pending.screen.x - cardWidth / 2)
+    Math.min(window.innerWidth - cardWidth - 16, pending.screen.x - cardWidth / 2),
   );
-  const topPos = Math.max(12, Math.min(window.innerHeight - cardHeight - 12,pending.screen.y + 20 + cardHeight > window.innerHeight - 20 ? pending.screen.y - cardHeight - 16 : pending.screen.y + 20));
+  const topPos = Math.max(
+    12,
+    Math.min(
+      window.innerHeight - cardHeight - 12,
+      pending.screen.y + 20 + cardHeight > window.innerHeight - 20
+        ? pending.screen.y - cardHeight - 16
+        : pending.screen.y + 20,
+    ),
+  );
 
   /** Guard all action handlers — reject anything during the guard window. */
   const guardedConfirm = () => {
@@ -97,10 +103,7 @@ export function ConfirmPopover({ pending, color, busy, onConfirm, onCancel }: Pr
   const content = (
     <AnimatePresence>
       {pending && (
-        <div
-          className="fixed inset-0 pointer-events-none"
-          style={{ zIndex: 99999 }}
-        >
+        <div className="fixed inset-0 pointer-events-none" style={{ zIndex: 99999 }}>
           {/* Backdrop overlay on mobile/tablet */}
           {isMobile && (
             <motion.div
@@ -117,17 +120,9 @@ export function ConfirmPopover({ pending, color, busy, onConfirm, onCancel }: Pr
           {/* Confirmation Dialog Card */}
           <motion.div
             key={pending.section.id}
-            initial={
-              isMobile
-                ? { opacity: 0, y: 60 }
-                : { opacity: 0, scale: 0.9, y: 6 }
-            }
+            initial={isMobile ? { opacity: 0, y: 60 } : { opacity: 0, scale: 0.9, y: 6 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={
-              isMobile
-                ? { opacity: 0, y: 60 }
-                : { opacity: 0, scale: 0.95 }
-            }
+            exit={isMobile ? { opacity: 0, y: 60 } : { opacity: 0, scale: 0.95 }}
             transition={{ duration: 0.22, ease: "easeOut" }}
             onPointerDown={(e) => e.stopPropagation()}
             className={

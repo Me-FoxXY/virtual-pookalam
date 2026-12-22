@@ -1,3 +1,46 @@
 # Virtual Pookalam
 
-A collaborative flower carpet for Onam. Created by [Me-FoxXY](https://github.com/Me-FoxXY).
+Create a flower carpet with friends for Onam. Choose one of eight designs, enter a display name and share the room code or link. Guests can join from a phone or desktop browser with WebGL 2.
+
+Created by [Me-FoxXY](https://github.com/Me-FoxXY).
+
+## Playing together
+
+- Tap a flower colour, select a petal and confirm. The finished preview shows the suggested colours for empty sections.
+- Each room has its own progress and leaderboard. Repainting transfers credit for that section to its latest painter.
+- Open the people menu to see participants. Hosts can lock entry, remove a guest, reset the painting or permanently close the room.
+- Leaving keeps your identity on the same browser for up to 30 days from entry. Save the link before leaving. Clearing cookies or switching devices loses the host credential. Names are reserved per room.
+- The participant list records people who joined and have not explicitly left. Closing a browser tab does not signal departure. Removal blocks that guest session. Lock the room to prevent new guests joining with another browser.
+
+## Local setup
+
+Use Node.js 22.12+ or 24, npm and a **fresh PostgreSQL database**. Keep the previous application's database and environment settings separate. The migration creates new tables. It does not import historical accounts or paintings.
+
+1. Copy `.env.example` to `.env` and set `DATABASE_URL` for the new database.
+2. Install and apply the migration.
+
+```sh
+npm ci
+npm run db:deploy
+npm run dev -- --port 5189 --strictPort
+```
+
+Open [the lobby](http://127.0.0.1:5189/) and use a separate browser profile for a second guest. The local address works only on this computer. Invitations work across devices when the app has a shared reachable URL.
+
+## Verification
+
+Run `npm run build` to generate the Prisma client, type-check the app and API, and build the frontend. With the local development server running on port 5189 against a test database, run `npm run test:rooms`. It creates and closes temporary rooms and checks guest permissions, isolation, concurrent painting, reset and re-entry. The tests leave closed rooms in that database.
+
+## Architecture
+
+React, Three.js and Zustand render the shared board. The Vite development middleware and the Vercel deployment use the same `api/room.ts` handler. Clients refresh every two seconds. A room revision prevents stale snapshots overwriting newer ones. A generation counter rejects writes from before a reset. Keep section IDs stable when editing a design already used in rooms.
+
+The design catalogue lives in `src/lib/designs.ts`. The original vector pattern is rebuilt with `npm run generate`. No database seed is required.
+
+## Branches and hosting
+
+- `archive-discord` preserves the original source at `23743c2`. It contains no database backup or secrets.
+- Start feature branches from `room-system` and integrate tested changes there. Push only after explicit approval.
+- Promote a tested release to `main` after review. Use only `main` as the production branch.
+
+For a future Vercel release, use a separate database for previews and production. Configure the respective `DATABASE_URL`, apply the migration for each environment and serve over HTTPS for production session cookies. The static build alone cannot run the room API.

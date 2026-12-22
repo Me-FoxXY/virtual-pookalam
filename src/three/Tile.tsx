@@ -39,7 +39,16 @@ export let lastTileTapTimestamp = 0;
  * its correct colour (colour-by-number guide); painting "lights it up" with a
  * vibrant 3D floral bloom bounce and emissive golden sparkle.
  */
-export function Tile({ section, geometry, bumpMap, selected, showTarget, reducedMotion, onSelect, onHover }: TileProps) {
+export function Tile({
+  section,
+  geometry,
+  bumpMap,
+  selected,
+  showTarget,
+  reducedMotion,
+  onSelect,
+  onHover,
+}: TileProps) {
   const cell = useCarpetStore((s) => s.cells.get(section.id));
   const meshRef = useRef<THREE.Mesh>(null);
   const matRef = useRef<THREE.MeshStandardMaterial>(null);
@@ -84,7 +93,7 @@ export function Tile({ section, geometry, bumpMap, selected, showTarget, reduced
     anim.current.pop = isPaintEvent;
   }, [targetHex, painted, cell, reducedMotion]);
 
-  useFrame(({invalidate}, delta) => {
+  useFrame(({ invalidate }, delta) => {
     const a = anim.current;
     const mesh = meshRef.current;
     const mat = matRef.current;
