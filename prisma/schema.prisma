@@ -20,3 +20,52 @@ enum PaletteColor {
   yellow
   red
 }
+
+model Room {
+  code       String        @id
+  designId   String
+  locked     Boolean       @default(false)
+  closed     Boolean       @default(false)
+  generation Int           @default(0)
+  revision   Int           @default(0)
+  createdAt  DateTime      @default(now())
+  members    Participant[]
+  cells      RoomCell[]
+}
+
+model Participant {
+  id        String     @id @default(cuid())
+  roomCode  String
+  room      Room       @relation(fields: [roomCode], references: [code], onDelete: Cascade)
+  name      String
+  nameKey   String
+  digest    String     @unique
+  host      Boolean    @default(false)
+  active    Boolean    @default(true)
+  removed   Boolean    @default(false)
+  lastPaint DateTime?
+  cells     RoomCell[]
+
+  @@unique([roomCode, nameKey])
+  @@unique([roomCode, id])
+}
+
+model RoomCell {
+  roomCode    String
+  sectionId   String
+  color       PaletteColor
+  filledBy    String
+  version     Int          @default(1)
+  room        Room         @relation(fields: [roomCode], references: [code], onDelete: Cascade)
+  participant Participant  @relation(fields: [roomCode, filledBy], references: [roomCode, id])
+
+  @@id([roomCode, sectionId])
+}
+
+model EntryLimit {
+  key      String   @id
+  attempts Int      @default(1)
+  expires  DateTime
+
+  @@index([expires])
+}

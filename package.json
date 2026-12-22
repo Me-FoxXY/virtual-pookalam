@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "db:deploy": "prisma migrate deploy",
     "build": "prisma generate && tsc -b && vite build",
     "preview": "vite preview",
     "generate": "tsx scripts/generate-pookkalam.ts",
