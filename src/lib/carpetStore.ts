@@ -1,89 +1,35 @@
 import { create } from "zustand";
-import type { PaletteColor } from "./palette";
 import type { CellState } from "./types";
-import { SECTION_COUNT } from "../generated/pookkalam.geometry";
+import type { Snapshot } from "./room";
+import { getDesign } from "./designs";
 
-/**
- * Central truth for painted cells. The 3D scene reads `cells` imperatively
- * (in its render loop) and diffs to drive bloom animations, so this store
- * intentionally avoids per-cell React subscriptions. React components only
- * subscribe to cheap aggregates (`painted`, `rev`, `hydrated`).
- *
- * One reconciliation rule everywhere: apply an update only if its version is
- * newer than what we hold. This makes optimistic / local / remote converge.
- */
 interface CarpetStore {
   cells: Map<string, CellState>;
   painted: number;
   total: number;
-  hydrated: boolean;
-  /** Bumped on every mutation so imperative readers can cheaply detect change. */
-  rev: number;
-
-  bootstrap: (
-    rows: { section_id: string; color: PaletteColor; version: number; filled_by_name: string | null }[],
-  ) => void;
-  applyUpdate: (id: string, color: PaletteColor, version: number, filledByName: string | null) => void;
-  applyOptimistic: (id: string, color: PaletteColor, name: string | null) => CellState | undefined;
-  rollback: (id: string, prev: CellState | undefined) => void;
+  room: Snapshot | null;
+  receive: (room: Snapshot) => void;
 }
 
 export const useCarpetStore = create<CarpetStore>((set, get) => ({
   cells: new Map(),
   painted: 0,
-  total: SECTION_COUNT,
-  hydrated: false,
-  rev: 0,
-
-  bootstrap: (rows) => {
+  total: 0,
+  room: null,
+  receive(room) {
+    const current = get().room;
+    if (current?.code === room.code && current.revision >= room.revision) return;
+    const names = new Map(room.members.map((m) => [m.id, m.name]));
     const cells = new Map<string, CellState>();
-    for (const r of rows) {
-      cells.set(r.section_id, {
-        color: r.color,
-        version: r.version,
-        filledByName: r.filled_by_name,
-      });
+    for (const c of room.cells) {
+      const old = get().cells.get(c.sectionId);
+      const unchanged =
+        current?.code === room.code && current.generation === room.generation && old?.version === c.version;
+      cells.set(
+        c.sectionId,
+        unchanged ? old : { color: c.color, version: c.version, filledByName: names.get(c.filledBy) ?? null },
+      );
     }
-    set({ cells, painted: cells.size, hydrated: true, rev: get().rev + 1 });
-  },
-
-  applyUpdate: (id, color, version, filledByName) => {
-    const cells = get().cells;
-    const existing = cells.get(id);
-    if (existing && version <= existing.version) return; // stale — ignore
-    const wasEmpty = !existing;
-    cells.set(id, { color, version, filledByName, pending: false });
-    set({
-      painted: get().painted + (wasEmpty ? 1 : 0),
-      rev: get().rev + 1,
-    });
-  },
-
-  applyOptimistic: (id, color, name) => {
-    const cells = get().cells;
-    const prev = existingClone(cells.get(id));
-    const nextVersion = (cells.get(id)?.version ?? 0) + 1;
-    const wasEmpty = !cells.get(id);
-    cells.set(id, { color, version: nextVersion, filledByName: name, pending: true });
-    set({ painted: get().painted + (wasEmpty ? 1 : 0), rev: get().rev + 1 });
-    return prev;
-  },
-
-  rollback: (id, prev) => {
-    const cells = get().cells;
-    const had = cells.get(id);
-    if (prev) {
-      cells.set(id, prev);
-    } else {
-      cells.delete(id);
-    }
-    set({
-      painted: get().painted - (had && !prev ? 1 : 0),
-      rev: get().rev + 1,
-    });
+    set({ room, cells, painted: cells.size, total: getDesign(room.designId)!.sections.length });
   },
 }));
-
-function existingClone(c: CellState | undefined): CellState | undefined {
-  return c ? { ...c } : undefined;
-}

@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { useEffect, useRef } from "react";
+import { memo, useEffect, useRef } from "react";
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import type { Section } from "../lib/types";
 import { useCarpetStore } from "../lib/carpetStore";
@@ -39,7 +39,16 @@ export let lastTileTapTimestamp = 0;
  * its correct colour (colour-by-number guide); painting "lights it up" with a
  * vibrant 3D floral bloom bounce and emissive golden sparkle.
  */
-export function Tile({ section, geometry, bumpMap, selected, showTarget, reducedMotion, onSelect, onHover }: TileProps) {
+export const Tile = memo(function Tile({
+  section,
+  geometry,
+  bumpMap,
+  selected,
+  showTarget,
+  reducedMotion,
+  onSelect,
+  onHover,
+}: TileProps) {
   const cell = useCarpetStore((s) => s.cells.get(section.id));
   const meshRef = useRef<THREE.Mesh>(null);
   const matRef = useRef<THREE.MeshStandardMaterial>(null);
@@ -84,13 +93,14 @@ export function Tile({ section, geometry, bumpMap, selected, showTarget, reduced
     anim.current.pop = isPaintEvent;
   }, [targetHex, painted, cell, reducedMotion]);
 
-  useFrame((_, delta) => {
+  useFrame(({ invalidate }, delta) => {
     const a = anim.current;
     const mesh = meshRef.current;
     const mat = matRef.current;
     if (!mesh || !mat) return;
     const wantGlow = selected ? 0.5 : 0;
 
+    if (a.playing || Math.abs(mat.emissiveIntensity - wantGlow) > 0.01) invalidate();
     if (a.playing) {
       a.t = Math.min(1, a.t + delta / BLOOM_SECONDS);
       easeOutBack(a.t);
@@ -100,9 +110,8 @@ export function Tile({ section, geometry, bumpMap, selected, showTarget, reduced
 
       if (a.pop) {
         // Satisfying 3D Flower Blooming Bounce
-        const bounceY = 1 + Math.sin(Math.PI * a.t) * 0.75;
-        const bounceXZ = 1 + Math.sin(Math.PI * a.t) * 0.18;
-        mesh.scale.set(bounceXZ, bounceY, bounceXZ);
+        // Local Z is the height of the flower, even when the board is tilted.
+        mesh.scale.z = 1 + Math.sin(Math.PI * a.t) * 0.75;
 
         // Radiant Golden Sparkle Emissive Flash
         mat.emissive.copy(GOLD_FLASH).lerp(a.to, a.t);
@@ -141,7 +150,7 @@ export function Tile({ section, geometry, bumpMap, selected, showTarget, reduced
         pointerDownInfo.current = {
           x: e.clientX,
           y: e.clientY,
-          time: Date.now(),
+          time: e.timeStamp,
         };
       }}
       onPointerUp={(e: ThreeEvent<PointerEvent>) => {
@@ -153,7 +162,7 @@ export function Tile({ section, geometry, bumpMap, selected, showTarget, reduced
         const dx = e.clientX - start.x;
         const dy = e.clientY - start.y;
         const dist = Math.hypot(dx, dy);
-        const elapsed = Date.now() - start.time;
+        const elapsed = e.timeStamp - start.time;
 
         // Valid single tap: small movement + short press
         if (dist < 20 && elapsed < 500) {
@@ -174,8 +183,9 @@ export function Tile({ section, geometry, bumpMap, selected, showTarget, reduced
         roughness={0.9}
         metalness={0}
         bumpMap={bumpMap}
-        bumpScale={1.4}
+        map={bumpMap}
+        bumpScale={0.16}
       />
     </mesh>
   );
-}
+});

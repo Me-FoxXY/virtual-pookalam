@@ -1,100 +1,47 @@
-# 🌼 Virtual Atham — Collaborative 3D Onam Pookkalam
+# Virtual Pookalam
 
-A festive website where our Discord community colours in **one shared, interactive 3D Pookkalam** together. Each member signs in with Discord, picks a traditional flower colour, **confirms**, and watches their petal *bloom* onto the carpet — fills appear for everyone within a couple of seconds.
+Create a flower carpet with friends for Onam. Choose one of eight designs, enter a display name and share the room code or link. Guests can join from a phone or desktop browser with WebGL 2.
 
-Built with **React 19 + Vite + TypeScript + Tailwind v4 + three.js (React Three Fiber)** on the front end, and **Prisma Postgres** behind **Vercel serverless API routes** (`/api`) on the back end.
+Created by [Me-FoxXY](https://github.com/Me-FoxXY).
 
-![Preview](src/generated/preview.svg)
+## Playing together
 
----
+- Choose **Detailed** for 151–282 areas, with individually paintable flowers and leaves along the border. Choose **Classic** for the original 21–54 areas. The host sets this when creating the room.
+- Tap a flower colour, select a petal and confirm. When zoomed in, drag to reach the edges and select **Fit view** on the thumbnail to see the whole design. The finished preview shows the suggested colours for empty sections.
+- Each room has its own progress and leaderboard. Repainting transfers credit for that section to its latest painter.
+- Open the people menu to see participants. Hosts can lock entry, remove a guest, reset the painting or permanently close the room.
+- Leaving keeps your identity on the same browser for up to 30 days from entry. Save the link before leaving. Clearing cookies or switching devices loses the host credential. Names are reserved per room.
+- The participant list records people who joined and have not explicitly left. Closing a browser tab does not signal departure. Removal blocks that guest session. Lock the room to prevent new guests joining with another browser.
 
-## How it works
+## Local setup
 
-- **The design is generated, not hand-drawn.** `scripts/generate-pookkalam.ts` recreates a traditional Athapookkalam — a chakra centre, a violet petal flower, big orange/yellow lotus petals, dense radial marigold "sunburst" bands, maroon rings, and a pink border — as ~420 vector sections, each with a hinted "correct" flower colour (guided colour-by-number). It's the single source of truth for both the 3D scene and the database seed.
-- **Each section is an extruded 3D "flower-mound" tile.** Members orbit / tilt / zoom the carpet and click a tile to colour it.
-- **Confirm before paint.** Clicking a tile shows a small confirmation prompt; the colour + bloom animation commit only on **Confirm**.
-- **One shared carpet.** Fills go through a single validated serverless route, and every client polls a snapshot every ~2s so the carpet fills up live for all.
+Use Node.js 22.12+ or 24, npm and a **fresh PostgreSQL database**. Keep the previous application's database and environment settings separate. The migration creates new tables. It does not import historical accounts or paintings.
+
+1. Copy `.env.example` to `.env` and set `DATABASE_URL` for the new database.
+2. Install and apply the migration.
+
+```sh
+npm ci
+npm run db:deploy
+npm run dev -- --port 5189 --strictPort
+```
+
+Open [the lobby](http://127.0.0.1:5189/) and use a separate browser profile for a second guest. The local address works only on this computer. Invitations work across devices when the app has a shared reachable URL.
+
+## Verification
+
+Run `npm run build` to generate the Prisma client, type-check the app and API, and build the frontend. With the local development server running on port 5189 against a test database, run `npm run test:rooms`. It creates and closes temporary rooms and checks guest permissions, isolation, concurrent painting, reset and re-entry. The tests leave closed rooms in that database.
 
 ## Architecture
 
-```
-Browser (Vite SPA, R3F)
-  ├─ GET  /api/carpet         every ~2s   → snapshot of painted cells (polling = "realtime")
-  ├─ POST /api/paint          on confirm  → validated write (auth + rate-limit + upsert)
-  ├─ GET  /api/leaderboard                → top contributors
-  └─ GET  /api/auth/login|callback|me|logout  → Discord OAuth + JWT session cookie
-         │
-     Vercel serverless functions  ──(Prisma Client + Accelerate)──►  Prisma Postgres
-```
+React, Three.js and Zustand render the shared board. The Vite development middleware and the Vercel deployment use the same `api/room.ts` handler. Clients refresh every two seconds. A room revision prevents stale snapshots overwriting newer ones. A generation counter rejects writes from before a reset. Keep section IDs stable when editing a design already used in rooms.
 
-- **Realtime = polling.** Simple and serverless-friendly. The painter sees their own fill instantly (optimistic); others within ~2s.
-- **Auth = Discord OAuth**, implemented in `/api/auth/*`, issuing a signed **JWT session cookie** (via `jose`). Members are stored in the `Profile` table.
-- **Validated writes only.** `/api/paint` checks the session, validates the section + colour against the generated design, rate-limits (>15 fills / 10s → 429), then upserts with a monotonic `version` (last-write-wins). The client can't write to the DB any other way.
+The design catalogue lives in `src/lib/designs.ts`. New rooms use curved floral inlays. Previously created rooms retain their original patterns so existing paintings still match their IDs. Run `npm run test:designs` to check the mesh area of every new region. No database seed is required.
 
----
+## Branches and hosting
 
-## Setup
+- `archive-discord` preserves the original source at `23743c2`. It contains no database backup or secrets.
+- Start feature branches from `room-system` and integrate tested changes there. Push only after explicit approval.
+- Promote a tested release to `main` after review. Use only `main` as the production branch.
 
-### 1. Install & generate the design
-```bash
-npm install            # also runs `prisma generate`
-npm run generate       # writes src/generated/pookkalam.geometry.ts + preview.svg
-```
-
-### 2. Create a Prisma Postgres database
-1. In the [Prisma Data Platform](https://console.prisma.io), create a **Prisma Postgres** database.
-2. Copy its connection string (a `prisma+postgres://...` URL) — this is your `DATABASE_URL`.
-
-### 3. Create a Discord OAuth app
-1. At [discord.com/developers/applications](https://discord.com/developers/applications) → **OAuth2**, note the **Client ID** and **Client Secret**.
-2. Add redirect URLs (**OAuth2 → Redirects**):
-   - `http://localhost:5173/api/auth/callback` (local dev)
-   - `https://<your-domain>/api/auth/callback` (production)
-
-### 4. Configure env
-```bash
-cp .env.example .env.local     # then fill in the values
-```
-| Variable | What |
-| --- | --- |
-| `DATABASE_URL` | Prisma Postgres connection string |
-| `DISCORD_CLIENT_ID` / `DISCORD_CLIENT_SECRET` | from the Discord app |
-| `AUTH_SECRET` | any long random string — `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` |
-
-### 5. Create tables & seed
-```bash
-npm run db:push        # create tables from prisma/schema.prisma
-npm run db:seed        # load the ~420 sections from the generated geometry
-```
-
-### 6. Run locally
-```bash
-npm run dev            # Vite serves the app AND the /api routes (see vite.config.ts)
-```
-Open <http://localhost:5173>. (Dev also works without a DB for **visual** checks — see below.)
-
-### 7. Deploy to Vercel
-Import the repo, set the four env vars in Vercel (Project Settings → Environment Variables), and deploy. Vercel runs the `/api` files as serverless functions and `vercel.json` handles SPA routing. Run `npm run db:push` / `npm run db:seed` against the production `DATABASE_URL` once (locally with the prod URL, or via a one-off script).
-
----
-
-## Scripts
-
-| Command | What it does |
-| --- | --- |
-| `npm run dev` | Dev server (app + `/api`) |
-| `npm run generate` | Rebuild geometry + SVG preview |
-| `npm run build` | `prisma generate` + type-check + Vite build |
-| `npm run db:push` | Create/update DB tables from the schema |
-| `npm run db:seed` | Seed the `sections` table |
-
-**Dev-only visual preview** (no login/DB needed): `http://localhost:5173/?preview` for the empty carpet, or `?preview=filled` for a mostly-coloured one. Stripped from production builds.
-
----
-
-## Notes
-
-- **Reconciliation.** Every update carries a monotonic `version`; the client applies an update only if it's newer, so optimistic / local / polled states converge.
-- **Performance.** Only the tile that changed re-renders; bloom animations run in the render loop and settle to static. Honours `prefers-reduced-motion`.
-- **Polling load.** ~700 members polling every 2s is a lot of requests for a serverless function; it's fine for a time-boxed event, and `/api/carpet` is a single cheap query. If needed, raise the interval in `src/lib/polling.ts` or add a short Accelerate cache TTL.
-- **Changing the design/palette.** Edit `scripts/generate-pookkalam.ts` / `src/lib/palette.ts`, run `npm run generate`, then re-run `npm run db:seed`. Keep the `PaletteColor` enum in `prisma/schema.prisma` in sync with `src/lib/palette.ts`.
+For a future Vercel release, use a separate database for previews and production. Configure the respective `DATABASE_URL`, apply the migration for each environment and serve over HTTPS for production session cookies. The static build alone cannot run the room API.

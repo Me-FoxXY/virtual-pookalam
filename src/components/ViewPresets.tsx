@@ -14,9 +14,7 @@ interface Props {
 export function ViewPresets({ view, onChange }: Props) {
   return (
     <div>
-      <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-forest-700">
-        View
-      </h3>
+      <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-forest-700">View</h3>
       <div className="flex gap-1 rounded-xl border border-forest-100 bg-forest-50/40 p-1">
         {OPTIONS.map((o) => (
           <button
@@ -32,7 +30,9 @@ export function ViewPresets({ view, onChange }: Props) {
           </button>
         ))}
       </div>
-      <p className="mt-1.5 text-xs font-semibold text-ink-soft/70">Drag to rotate · scroll to zoom</p>
+      <p className="mt-1.5 text-xs font-semibold text-ink-soft/70">
+        Scroll to zoom · drag to move when zoomed
+      </p>
     </div>
   );
 }

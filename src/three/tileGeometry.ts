@@ -1,10 +1,9 @@
 import * as THREE from "three";
 import type { Section } from "../lib/types";
 
-/** Extrude depth + bevel in DESIGN units (group scale is applied separately). */
-const DEPTH = 12;
-const BEVEL = 4;
-const DOME = 7; // extra rise at the centre of each tile -> rounded flower mound
+/** Extrude depth in design units. Preserve flush edges around nested petals. */
+const DEPTH = 16;
+const DOME = 3; // extra rise at the centre of each tile -> rounded flower mound
 
 /**
  * Build a rounded, domed "flower-mound" geometry from a section's 2D polygon.
@@ -17,14 +16,15 @@ export function buildTileGeometry(section: Section): THREE.ExtrudeGeometry {
   shape.moveTo(pts[0][0], pts[0][1]);
   for (let i = 1; i < pts.length; i++) shape.lineTo(pts[i][0], pts[i][1]);
   shape.closePath();
+  for (const loop of section.holes ?? []) {
+    const points = loop.map(([x, y]) => new THREE.Vector2(x, y));
+    if (THREE.ShapeUtils.isClockWise(points)) points.reverse();
+    shape.holes.push(new THREE.Path(points));
+  }
 
   const geo = new THREE.ExtrudeGeometry(shape, {
     depth: DEPTH,
-    bevelEnabled: true,
-    bevelThickness: BEVEL,
-    bevelSize: BEVEL,
-    bevelOffset: -1,
-    bevelSegments: 3,
+    bevelEnabled: false,
     steps: 1,
   });
 

@@ -4,7 +4,7 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls, ContactShadows } from "@react-three/drei";
 import { EffectComposer, Bloom, Vignette } from "@react-three/postprocessing";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
-import { SECTIONS, DESIGN_RADIUS } from "../generated/pookkalam.geometry";
+import { DESIGN_RADIUS } from "../generated/pookkalam.geometry";
 import type { Section } from "../lib/types";
 import { buildAllGeometries } from "./tileGeometry";
 import { createFlowerBumpTexture } from "./flowerTexture";
@@ -14,8 +14,7 @@ export type ViewPreset = "top" | "tilted" | "angled";
 
 const SCALE = 0.018;
 
-function getPresets(isMobile: boolean): Record<ViewPreset, { pos: THREE.Vector3; target: THREE.Vector3 }> {
-  const mult = isMobile ? 1.35 : 1.0;
+function getPresets(mult: number): Record<ViewPreset, { pos: THREE.Vector3; target: THREE.Vector3 }> {
   return {
     top: { pos: new THREE.Vector3(0, 17 * mult, 0.01), target: new THREE.Vector3(0, 0, 0) },
     tilted: { pos: new THREE.Vector3(0, 12 * mult, 13 * mult), target: new THREE.Vector3(0, 0, 0) },
@@ -24,6 +23,10 @@ function getPresets(isMobile: boolean): Record<ViewPreset, { pos: THREE.Vector3;
 }
 
 interface SceneProps {
+  fitRequest: number;
+  zoomed: boolean;
+  onZoom: (zoomed: boolean) => void;
+  sections: Section[];
   selectedId: string | null;
   view: ViewPreset;
   showTarget: boolean;
@@ -34,9 +37,7 @@ interface SceneProps {
 }
 
 export function PookkalamScene(props: SceneProps) {
-  const [isMobile, setIsMobile] = useState(
-    typeof window !== "undefined" ? window.innerWidth < 768 : false
-  );
+  const [isMobile, setIsMobile] = useState(typeof window !== "undefined" ? window.innerWidth < 768 : false);
 
   useEffect(() => {
     const handleResize = () => setIsMobile(window.innerWidth < 768);
@@ -62,13 +63,14 @@ export function PookkalamScene(props: SceneProps) {
 
   return (
     <Canvas
+      frameloop={props.view === "top" ? "demand" : "always"}
       shadows
-      dpr={[1, 1.8]}
+      dpr={[1, isMobile ? 1.25 : 1.6]}
       camera={{
-        position: isMobile ? [16, 11, 16] : [12, 8.5, 12],
+        position: [0, 28, 0.01],
         fov: isMobile ? 50 : 42,
         near: 0.1,
-        far: 100,
+        far: 250,
       }}
       onPointerMissed={handlePointerMissed}
       gl={{ antialias: true, powerPreference: "high-performance" }}
@@ -77,15 +79,14 @@ export function PookkalamScene(props: SceneProps) {
       }}
     >
       <color attach="background" args={["#15171f"]} />
-      <fog attach="fog" args={["#15171f", 28, 50]} />
 
-      <ambientLight intensity={0.75} />
+      <ambientLight intensity={1.65} />
       <hemisphereLight args={["#cfd6ff", "#2a2130", 0.6]} />
       <directionalLight
         position={[9, 17, 7]}
-        intensity={1.6}
+        intensity={2.45}
         castShadow
-        shadow-mapSize={[2048, 2048]}
+        shadow-mapSize={isMobile ? [1024, 1024] : [2048, 2048]}
         shadow-camera-left={-14}
         shadow-camera-right={14}
         shadow-camera-top={14}
@@ -97,21 +98,30 @@ export function PookkalamScene(props: SceneProps) {
 
       <Suspense fallback={null}>
         <Carpet {...props} />
-        <ContactShadows position={[0, -0.02, 0]} opacity={0.6} scale={28} blur={2.6} far={14} resolution={1024} />
+        <ContactShadows
+          frames={1}
+          position={[0, -0.02, 0]}
+          opacity={0.6}
+          scale={28}
+          blur={2.6}
+          far={14}
+          resolution={1024}
+        />
       </Suspense>
 
-      <SceneControls view={props.view} reducedMotion={props.reducedMotion} />
+      <SceneControls {...props} />
 
       <EffectComposer enableNormalPass={false}>
-        <Bloom intensity={0.7} luminanceThreshold={0.5} luminanceSmoothing={0.9} mipmapBlur radius={0.65} />
+        <Bloom intensity={0.42} luminanceThreshold={0.68} luminanceSmoothing={0.9} mipmapBlur radius={0.65} />
         <Vignette offset={0.28} darkness={0.55} eskil={false} />
       </EffectComposer>
     </Canvas>
   );
 }
 
-function Carpet({ selectedId, showTarget, reducedMotion, onSelect, onHover }: SceneProps) {
-  const geometries = useMemo(() => buildAllGeometries(SECTIONS), []);
+function Carpet({ sections, selectedId, showTarget, reducedMotion, onSelect, onHover }: SceneProps) {
+  const floorTap = useRef<{ x: number; y: number; time: number } | null>(null);
+  const geometries = useMemo(() => buildAllGeometries(sections), [sections]);
   const bumpMap = useMemo(() => createFlowerBumpTexture(), []);
   useEffect(
     () => () => {
@@ -124,11 +134,53 @@ function Carpet({ selectedId, showTarget, reducedMotion, onSelect, onHover }: Sc
   return (
     <group rotation-x={-Math.PI / 2} scale={SCALE}>
       {/* dark floor plate under the carpet */}
-      <mesh position={[0, 0, -8]} receiveShadow>
+      <mesh
+        position={[0, 0, -8]}
+        receiveShadow
+        onPointerDown={(e) => {
+          floorTap.current = { x: e.clientX, y: e.clientY, time: e.timeStamp };
+        }}
+        onPointerUp={(e) => {
+          // A touch in a narrow seam can miss both meshes. Offer the nearest
+          // petal for confirmation, while leaving larger gaps and drags alone.
+          const tap = floorTap.current;
+          floorTap.current = null;
+          if (
+            !tap ||
+            e.pointerType !== "touch" ||
+            e.timeStamp - tap.time > 500 ||
+            Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 12
+          )
+            return;
+          const local = e.object.worldToLocal(e.point.clone());
+          let closest: Section | undefined;
+          let distance = 8;
+          for (const section of sections) {
+            const poly = section.shape;
+            for (let i = 0; i < poly.length; i++) {
+              const [x, y] = poly[i],
+                [x2, y2] = poly[(i + 1) % poly.length];
+              const dx = x2 - x,
+                dy = y2 - y;
+              const t = THREE.MathUtils.clamp(
+                ((local.x - x) * dx + (local.y - y) * dy) / (dx * dx + dy * dy || 1),
+                0,
+                1,
+              );
+              const d = Math.hypot(local.x - x - t * dx, local.y - y - t * dy);
+              if (d < distance) {
+                distance = d;
+                closest = section;
+              }
+            }
+          }
+          if (closest) onSelect(closest, { x: e.clientX, y: e.clientY });
+        }}
+      >
         <circleGeometry args={[DESIGN_RADIUS + 40, 80]} />
         <meshStandardMaterial color="#101219" roughness={0.95} metalness={0.05} />
       </mesh>
-      {SECTIONS.map((s) => (
+      {sections.map((s) => (
         <Tile
           key={s.id}
           section={s}
@@ -145,34 +197,30 @@ function Carpet({ selectedId, showTarget, reducedMotion, onSelect, onHover }: Sc
   );
 }
 
-function SceneControls({ view, reducedMotion }: { view: ViewPreset; reducedMotion: boolean }) {
+function SceneControls({ view, reducedMotion, fitRequest, zoomed, onZoom }: SceneProps) {
   const controls = useRef<OrbitControlsImpl>(null);
-  const { camera } = useThree();
+  const { camera, invalidate } = useThree();
   const tweening = useRef(true);
   const [autoRotate, setAutoRotate] = useState(!reducedMotion);
   const idleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const [isMobile, setIsMobile] = useState(
-    typeof window !== "undefined" ? window.innerWidth < 768 : false
-  );
-
-  useEffect(() => {
-    const handleResize = () => setIsMobile(window.innerWidth < 768);
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, []);
-
-  const presets = useMemo(() => getPresets(isMobile), [isMobile]);
+  const size = useThree((state) => state.size);
+  const mult =
+    (10.4 / (17 * Math.tan(THREE.MathUtils.degToRad((camera as THREE.PerspectiveCamera).fov / 2)))) *
+    Math.max(1, size.height / size.width);
+  const presets = useMemo(() => getPresets(mult), [mult]);
 
   useEffect(() => {
     tweening.current = true;
+    invalidate();
     setAutoRotate(false);
-  }, [view, isMobile]);
+  }, [view, mult, invalidate, fitRequest]);
 
   useFrame((_, dt) => {
     if (!tweening.current) return;
+    invalidate();
     const goal = presets[view];
-    const k = Math.min(1, dt * 3.2);
+    const k = reducedMotion ? 1 : Math.min(1, dt * 5);
     camera.position.lerp(goal.pos, k);
     controls.current?.target.lerp(goal.target, k);
     controls.current?.update();
@@ -187,26 +235,53 @@ function SceneControls({ view, reducedMotion }: { view: ViewPreset; reducedMotio
     idleTimer.current = setTimeout(() => setAutoRotate(true), 4500);
   };
 
-  useEffect(() => () => { if (idleTimer.current) clearTimeout(idleTimer.current); }, []);
+  useEffect(
+    () => () => {
+      if (idleTimer.current) clearTimeout(idleTimer.current);
+    },
+    [],
+  );
 
   return (
     <OrbitControls
       ref={controls}
       makeDefault
       enableDamping
-      dampingFactor={0.08}
-      enablePan={false}
-      minDistance={6}
-      maxDistance={35}
+      dampingFactor={0.17}
+      enablePan={zoomed}
+      screenSpacePanning={false}
+      mouseButtons={{
+        LEFT: zoomed ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE,
+        MIDDLE: THREE.MOUSE.DOLLY,
+        RIGHT: THREE.MOUSE.ROTATE,
+      }}
+      minDistance={mult * 3.5}
+      onChange={() => {
+        const orbit = controls.current;
+        if (!orbit) return;
+        const distance = camera.position.distanceTo(orbit.target);
+        // Keep the centre of a close-up inside the carpet. Re-centre when zooming out.
+        const maxOffset = Math.min(9, Math.max(0, (presets[view].pos.length() - distance) * 0.78));
+        if (orbit.target.length() > maxOffset) {
+          camera.position.sub(orbit.target);
+          orbit.target.clampLength(0, maxOffset);
+          camera.position.add(orbit.target);
+        }
+        onZoom(distance < presets[view].pos.length() * 0.91 || orbit.target.length() > 0.1);
+      }}
+      maxDistance={Math.max(45, mult * 22)}
       maxPolarAngle={Math.PI / 2.05}
-      touches={{ ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN }}
-      autoRotate={autoRotate && !reducedMotion}
+      touches={{ ONE: zoomed ? THREE.TOUCH.PAN : THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN }}
+      autoRotate={!zoomed && view !== "top" && autoRotate && !reducedMotion}
       autoRotateSpeed={0.45}
       onStart={() => {
+        tweening.current = false;
         setAutoRotate(false);
         if (idleTimer.current) clearTimeout(idleTimer.current);
       }}
-      onEnd={() => { if (!reducedMotion) armIdle(); }}
+      onEnd={() => {
+        if (!reducedMotion) armIdle();
+      }}
     />
   );
 }

@@ -75,14 +75,28 @@
 }
 
 @keyframes float {
-  0%, 100% { transform: translateY(0) rotate(0deg); }
-  50% { transform: translateY(-12px) rotate(3deg); }
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-12px) rotate(3deg);
+  }
 }
 
 @keyframes aurora {
-  0% { transform: translate3d(-4%, -2%, 0) scale(1); opacity: 0.7; }
-  50% { transform: translate3d(3%, 4%, 0) scale(1.1); opacity: 0.95; }
-  100% { transform: translate3d(4%, -3%, 0) scale(1.03); opacity: 0.75; }
+  0% {
+    transform: translate3d(-4%, -2%, 0) scale(1);
+    opacity: 0.7;
+  }
+  50% {
+    transform: translate3d(3%, 4%, 0) scale(1.1);
+    opacity: 0.95;
+  }
+  100% {
+    transform: translate3d(4%, -3%, 0) scale(1.03);
+    opacity: 0.75;
+  }
 }
 
 /* ============================================================
@@ -106,7 +120,11 @@ body {
   overflow: hidden;
 }
 
-h1, h2, h3, h4, .font-display {
+h1,
+h2,
+h3,
+h4,
+.font-display {
   font-family: var(--font-display);
   letter-spacing: -0.02em;
 }
@@ -154,7 +172,12 @@ h1, h2, h3, h4, .font-display {
   }
 
   .text-gradient {
-    background: linear-gradient(120deg, var(--color-forest-600) 0%, var(--color-mint-600) 50%, var(--color-onam-orange) 100%);
+    background: linear-gradient(
+      120deg,
+      var(--color-forest-600) 0%,
+      var(--color-mint-600) 50%,
+      var(--color-onam-orange) 100%
+    );
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
@@ -188,4 +211,33 @@ h1, h2, h3, h4, .font-display {
     animation-delay: 0s !important;
     transition-delay: 0s !important;
   }
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+button,
+input {
+  appearance: none;
+  -webkit-tap-highlight-color: transparent;
+}
+button:disabled {
+  cursor: default;
+}
+dialog {
+  border: 0;
+  overscroll-behavior: contain;
+}
+.lobby input[aria-invalid="true"] {
+  border-color: #b32d36;
+  outline-color: #b32d36;
+}
+.lobby input::placeholder {
+  color: #77796b;
+}
+.lobby input:autofill {
+  box-shadow: inset 0 0 0 80px #fffdf6;
 }
