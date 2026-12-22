@@ -315,3 +315,23 @@
   mix-blend-mode: soft-light;
   opacity: 0.85;
 }
+
+@media (min-width: 801px) and (max-height: 780px) {
+  .lobby header,
+  .lobby footer {
+    padding: 14px 0;
+  }
+  .welcome {
+    padding: 10px 0;
+  }
+  .welcome h1 {
+    font-size: clamp(34px, 4vw, 52px);
+  }
+  .lobby label,
+  .lobby fieldset,
+  .modes,
+  .lobby .primary {
+    margin-top: 14px;
+    margin-bottom: 0;
+  }
+}

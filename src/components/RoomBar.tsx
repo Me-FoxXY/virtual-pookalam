@@ -1,5 +1,5 @@
-import { useRef, useState } from "react";
-import { Copy, Link2, Lock, LogOut, Users, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Flower2, Copy, Link2, Lock, LogOut, Users, X } from "lucide-react";
 import type { useRoom } from "../hooks/useRoom";
 import type { RoomAction, Snapshot } from "../lib/room";
 
@@ -10,8 +10,15 @@ interface Props {
   busy: boolean;
   notify: (message: string) => void;
 }
+type Question = { action: RoomAction; label: string; detail: string; memberId?: string };
 export function RoomBar({ room, name, change, busy, notify }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const sheet = useRef<HTMLDialogElement>(null);
+  const [question, ask] = useState<Question | null>(null);
+  const [share, setShare] = useState("");
+  useEffect(() => {
+    if (question || share) sheet.current?.showModal();
+  }, [question, share]);
   const [error, setError] = useState("");
   const members = room.members.filter((m) => m.active);
   const me = members.find((m) => m.id === room.me)!;
@@ -21,11 +28,10 @@ export function RoomBar({ room, name, change, busy, notify }: Props) {
       await navigator.clipboard.writeText(text);
       notify(link ? "Invite link copied" : "Room code copied");
     } catch {
-      window.prompt("Copy and share", text);
+      setShare(text);
     }
   }
-  async function run(action: RoomAction, warning?: string, memberId?: string) {
-    if (warning && !window.confirm(warning)) return;
+  async function run(action: RoomAction, memberId?: string) {
     const result = await change(action, { memberId });
     if (dialog.current?.open) setError(result ?? "");
     else if (result) notify(result);
@@ -43,7 +49,7 @@ export function RoomBar({ room, name, change, busy, notify }: Props) {
         </div>
         <div className="flex gap-1 sm:gap-3">
           <button
-            title="Copy room code"
+            aria-label="Copy room code"
             onClick={() => copy()}
             className="flex items-center gap-2 bg-forest-100 px-3 py-2.5 rounded-xl cursor-pointer tracking-widest"
           >
@@ -52,7 +58,7 @@ export function RoomBar({ room, name, change, busy, notify }: Props) {
             <Copy size={15} />
           </button>
           <button
-            title="Copy invite link"
+            aria-label="Copy invite link"
             onClick={() => copy(true)}
             className="bg-forest-800 flex items-center gap-1.5 px-3 py-2.5 rounded-xl cursor-pointer text-white"
           >
@@ -62,7 +68,7 @@ export function RoomBar({ room, name, change, busy, notify }: Props) {
         </div>
         <div className="flex items-center gap-1 sm:gap-4">
           <button
-            title="Room members and settings"
+            aria-label="Room members and settings"
             onClick={() => dialog.current?.showModal()}
             className="flex items-center gap-2 hover:bg-forest-100 p-2 rounded-xl cursor-pointer"
           >
@@ -72,8 +78,17 @@ export function RoomBar({ room, name, change, busy, notify }: Props) {
           </button>
           <button
             disabled={busy}
-            title="Leave room"
-            onClick={() => run("leave", "Leave this room? Save your code to come back on this browser.")}
+            aria-label="Leave room"
+            onClick={() =>
+              ask({
+                action: "leave",
+                label: "Leave room",
+                detail:
+                  "Save the code " +
+                  room.code +
+                  " to rejoin from this browser. Other players can keep painting.",
+              })
+            }
             className="flex items-center gap-2 cursor-pointer p-2 hover:bg-forest-100 rounded-xl"
           >
             <LogOut size={18} />
@@ -84,7 +99,7 @@ export function RoomBar({ room, name, change, busy, notify }: Props) {
       <dialog
         aria-label="Room settings"
         ref={dialog}
-        className="m-auto w-[94%] max-w-md rounded-3xl p-6 bg-canvas text-forest-950 backdrop:bg-black/65"
+        className="scroll-slim m-auto w-[94%] max-w-md rounded-3xl p-6 bg-canvas text-forest-950 backdrop:bg-black/65"
       >
         <button
           className="float-right cursor-pointer"
@@ -109,7 +124,15 @@ export function RoomBar({ room, name, change, busy, notify }: Props) {
                 <button
                   className="text-red-800 cursor-pointer ml-auto"
                   disabled={busy}
-                  onClick={() => run("remove", "Remove " + m.name + " from this room?", m.id)}
+                  onClick={() =>
+                    ask({
+                      action: "remove",
+                      label: "Remove guest",
+                      detail:
+                        m.name + " will lose access from this browser. Their petals will stay in the design.",
+                      memberId: m.id,
+                    })
+                  }
                 >
                   Remove
                 </button>
@@ -129,14 +152,25 @@ export function RoomBar({ room, name, change, busy, notify }: Props) {
             <button
               className="border border-forest-200 py-3 rounded-xl cursor-pointer"
               onClick={() =>
-                run("reset", "Clear every painted petal and reset the leaderboard? This cannot be undone.")
+                ask({
+                  action: "reset",
+                  label: "Reset Pookalam",
+                  detail:
+                    "This will clear every painted petal and reset the leaderboard for everyone. You can’t undo this.",
+                })
               }
             >
               Reset Pookalam
             </button>
             <button
               className="text-red-800 py-3 cursor-pointer"
-              onClick={() => run("close", "Permanently close this room for everyone?")}
+              onClick={() =>
+                ask({
+                  action: "close",
+                  label: "Close room",
+                  detail: "Everyone will leave the room and this code will stop working permanently.",
+                })
+              }
             >
               Close room
             </button>
@@ -147,6 +181,54 @@ export function RoomBar({ room, name, change, busy, notify }: Props) {
             {error}
           </p>
         )}
+      </dialog>
+      <dialog
+        ref={sheet}
+        aria-labelledby="sheet-heading"
+        aria-describedby="sheet-detail"
+        onClose={() => {
+          ask(null);
+          setShare("");
+        }}
+        className="m-auto w-[92%] max-w-sm rounded-3xl bg-canvas p-6 text-forest-950 shadow-2xl backdrop:bg-forest-950/65 backdrop:backdrop-blur-sm"
+      >
+        <Flower2 className="mb-4 size-10 rounded-full bg-amber-100 p-2 text-orange-700" />
+        <h2 id="sheet-heading" className="text-2xl font-semibold">
+          {question ? question.label + "?" : "Share your room"}
+        </h2>
+        <p className="mt-2 text-sm leading-relaxed text-ink-soft break-words" id="sheet-detail">
+          {question?.detail ?? "Select and copy the invitation to share it with friends."}
+        </p>
+        {share && (
+          <input
+            className="mt-4 w-full rounded-xl border border-forest-200 bg-white px-3 py-3"
+            aria-label="Invitation"
+            value={share}
+            readOnly
+            onFocus={(e) => e.target.select()}
+            onClick={(e) => e.currentTarget.select()}
+          />
+        )}
+        <div className="mt-6 flex justify-end gap-2 text-sm font-semibold">
+          <button
+            className="cursor-pointer rounded-xl border border-forest-200 px-4 py-3 hover:bg-forest-50"
+            onClick={() => sheet.current?.close()}
+          >
+            {question ? "Cancel" : "Done"}
+          </button>
+          {question && (
+            <button
+              disabled={busy}
+              className="cursor-pointer rounded-xl bg-rose-800 px-4 py-3 text-white hover:bg-rose-900 disabled:opacity-50"
+              onClick={() => {
+                sheet.current?.close();
+                void run(question.action, question.memberId);
+              }}
+            >
+              {question.label}
+            </button>
+          )}
+        </div>
       </dialog>
     </>
   );

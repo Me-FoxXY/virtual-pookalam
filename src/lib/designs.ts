@@ -184,17 +184,20 @@ export const designs: Design[] = [
     const border = rings(null, [500, "maroon"], [478, "orange"]);
     petals(border, 24, 391, 468, ["white", "yellow"], 0.92, 0.55);
     const bed = rings(border, [380, "yellow"], [356, "green"]);
-    const hair = inset(bed, oval(0, -116, 245, 218), "maroon");
+    const hair = inset(bed, oval(0, 0, 281, 339), "maroon");
     const face = inset(hair, oval(0, -111, 183, 188), "orange");
     // A curved crown, a tilak, almond-shaped eyes and a curled moustache.
     const crown = inset(
-      bed,
-      curve((a) => [221 * Math.cos(a), 221 + Math.sin(a) * (95 + 12 * Math.cos(4 * a))]),
-      "maroon",
+      hair,
+      curve((a) => [
+        209 * Math.cos(a),
+        133 + Math.sin(a) * (Math.sin(a) < 0 ? 40 : 156 + 28 * Math.cos(6 * a)),
+      ]),
+      "yellow",
     );
-    const gold = inset(crown, oval(0, 221, 199, 76), "yellow");
+    const gold = inset(crown, oval(0, 161, 178, 54), "maroon");
     for (const side of [-1, 1]) {
-      inset(gold, oval(side * 119, 208, 29), "red");
+      inset(gold, oval(side * 119, 157, 22), "yellow");
       const earring = inset(hair, oval(side * 212, -112, 20, 42), "yellow");
       inset(earring, oval(side * 213, -114, 10, 19), "pink");
       inset(
@@ -212,8 +215,8 @@ export const designs: Design[] = [
       );
       inset(eye, oval(side * 72, -36, 15, 18), "maroon");
     }
-    const jewel = inset(gold, oval(0, 210, 51, 59), "red");
-    inset(jewel, oval(0, 210, 23, 31), "white");
+    const jewel = inset(gold, oval(0, 161, 42, 45), "red");
+    inset(jewel, oval(0, 161, 20, 25), "white");
     inset(face, oval(0, 38, 14, 28), "red");
     inset(
       face,
@@ -228,7 +231,7 @@ export const designs: Design[] = [
       curve((a) => [78 * Math.cos(a), -206 + 15 * Math.sin(a) + 25 * Math.cos(a) ** 2]),
       "white",
     );
-    inset(hair, oval(0, -314, 48, 8), "yellow");
+    inset(hair, oval(0, -316, 57, 10), "yellow");
   }),
 ];
 

@@ -184,7 +184,7 @@ export function Tile({
         metalness={0}
         bumpMap={bumpMap}
         map={bumpMap}
-        bumpScale={0.33}
+        bumpScale={0.16}
       />
     </mesh>
   );

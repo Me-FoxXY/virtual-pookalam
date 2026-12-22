@@ -79,11 +79,11 @@ export function PookkalamScene(props: SceneProps) {
     >
       <color attach="background" args={["#15171f"]} />
 
-      <ambientLight intensity={0.75} />
+      <ambientLight intensity={1.65} />
       <hemisphereLight args={["#cfd6ff", "#2a2130", 0.6]} />
       <directionalLight
         position={[9, 17, 7]}
-        intensity={1.6}
+        intensity={2.45}
         castShadow
         shadow-mapSize={isMobile ? [1024, 1024] : [2048, 2048]}
         shadow-camera-left={-14}
@@ -111,7 +111,7 @@ export function PookkalamScene(props: SceneProps) {
       <SceneControls {...props} />
 
       <EffectComposer enableNormalPass={false}>
-        <Bloom intensity={0.7} luminanceThreshold={0.5} luminanceSmoothing={0.9} mipmapBlur radius={0.65} />
+        <Bloom intensity={0.42} luminanceThreshold={0.68} luminanceSmoothing={0.9} mipmapBlur radius={0.65} />
         <Vignette offset={0.28} darkness={0.55} eskil={false} />
       </EffectComposer>
     </Canvas>

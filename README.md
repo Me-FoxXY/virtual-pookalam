@@ -6,7 +6,7 @@ Created by [Me-FoxXY](https://github.com/Me-FoxXY).
 
 ## Playing together
 
-- Tap a flower colour, select a petal and confirm. The finished preview shows the suggested colours for empty sections.
+- Tap a flower colour, select a petal and confirm. When zoomed in, select **Fit view** on the thumbnail to see the whole design. The finished preview shows the suggested colours for empty sections.
 - Each room has its own progress and leaderboard. Repainting transfers credit for that section to its latest painter.
 - Open the people menu to see participants. Hosts can lock entry, remove a guest, reset the painting or permanently close the room.
 - Leaving keeps your identity on the same browser for up to 30 days from entry. Save the link before leaving. Clearing cookies or switching devices loses the host credential. Names are reserved per room.
@@ -35,7 +35,7 @@ Run `npm run build` to generate the Prisma client, type-check the app and API, a
 
 React, Three.js and Zustand render the shared board. The Vite development middleware and the Vercel deployment use the same `api/room.ts` handler. Clients refresh every two seconds. A room revision prevents stale snapshots overwriting newer ones. A generation counter rejects writes from before a reset. Keep section IDs stable when editing a design already used in rooms.
 
-The design catalogue lives in `src/lib/designs.ts`. The original vector pattern is rebuilt with `npm run generate`. No database seed is required.
+The design catalogue lives in `src/lib/designs.ts`. New rooms use curved floral inlays. Previously created rooms retain their original patterns so existing paintings still match their IDs. Run `npm run test:designs` to check the mesh area of every new region. No database seed is required.
 
 ## Branches and hosting
 

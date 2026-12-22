@@ -30,12 +30,22 @@ export function Lobby({ invite, issue }: { invite: string; issue: string }) {
   const [code, setCode] = useState(invite);
   const [name, setName] = useState("");
   const [index, setIndex] = useState(0);
+  const [invalid, setInvalid] = useState<"name" | "code" | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const design = designs[index];
-  async function enter(e: FormEvent) {
+  async function enter(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    const field = !name.trim() ? "name" : join && !/^[A-HJ-NP-Z2-9]{6}$/.test(code.trim()) ? "code" : null;
+    setInvalid(field);
+    if (field) {
+      setError(
+        field === "name" ? "Enter your name to continue." : "Enter the six-character code from your host.",
+      );
+      e.currentTarget.querySelector<HTMLInputElement>('[name="' + field + '"]')?.focus();
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -47,11 +57,12 @@ export function Lobby({ invite, issue }: { invite: string; issue: string }) {
     }
   }
   function mode(next: boolean) {
+    setInvalid(null);
     setJoin(next);
     setError("");
   }
   return (
-    <main className="lobby">
+    <main className="lobby scroll-slim">
       <header>
         <div className="wordmark">
           <Blossom />
@@ -96,7 +107,15 @@ export function Lobby({ invite, issue }: { invite: string; issue: string }) {
             </div>
           )}
         </div>
-        <form onSubmit={enter}>
+        <form
+          noValidate
+          autoComplete="off"
+          onSubmit={enter}
+          onInput={() => {
+            setInvalid(null);
+            setError("");
+          }}
+        >
           <div className="eyebrow">
             <Flower2 size={16} /> Celebrate Onam
           </div>
@@ -118,7 +137,11 @@ export function Lobby({ invite, issue }: { invite: string; issue: string }) {
             Your name
             <input
               required
-              autoComplete="nickname"
+              name="name"
+              aria-invalid={invalid === "name"}
+              aria-describedby={invalid === "name" ? "entry-error" : undefined}
+              autoComplete="off"
+              spellCheck={false}
               maxLength={32}
               placeholder="Enter your name"
               value={name}
@@ -130,6 +153,11 @@ export function Lobby({ invite, issue }: { invite: string; issue: string }) {
               Room code
               <input
                 className="room-input"
+                name="code"
+                aria-invalid={invalid === "code"}
+                aria-describedby={invalid === "code" ? "entry-error" : undefined}
+                autoComplete="off"
+                spellCheck={false}
                 placeholder="6-character code"
                 required
                 minLength={6}
@@ -148,7 +176,6 @@ export function Lobby({ invite, issue }: { invite: string; issue: string }) {
                     key={d.id}
                     aria-pressed={i === index}
                     aria-label={d.name}
-                    title={d.name + " · " + d.difficulty + " · " + d.sections.length + " petals"}
                     onClick={() => setIndex(i)}
                   >
                     <Pattern design={d} />
@@ -157,7 +184,11 @@ export function Lobby({ invite, issue }: { invite: string; issue: string }) {
               </div>
             </fieldset>
           )}
-          {(error || (join && issue)) && <p role="alert">{error || issue}</p>}
+          {(error || (join && issue)) && (
+            <p id="entry-error" role="alert">
+              {error || issue}
+            </p>
+          )}
           <button disabled={busy} className="primary">
             {busy ? "Opening…" : join ? "Join room" : "Create room"} <ArrowRight size={19} />
           </button>
@@ -169,7 +200,7 @@ export function Lobby({ invite, issue }: { invite: string; issue: string }) {
           Me-FoxXY
         </a>
       </footer>
-      <dialog className="instructions" ref={dialog}>
+      <dialog aria-label="How to play" className="instructions scroll-slim" ref={dialog}>
         <button aria-label="Close" onClick={() => dialog.current?.close()}>
           <X />
         </button>
