@@ -2,7 +2,7 @@ import type { PaletteColor } from "./palette";
 
 /** One colourable region of the Pookkalam. Emitted by the generator. */
 export interface Section {
-  /** Stable id, e.g. "petalOuter-07". Identical in geometry + DB seed. */
+  /** Stable id, e.g. "petalOuter-07". Scoped to a design. */
   id: string;
   /** Concentric ring index, 0 = centre. */
   ring: number;
@@ -24,6 +24,4 @@ export interface CellState {
   /** Monotonic version — the single source of truth for reconciliation. */
   version: number;
   filledByName: string | null;
-  /** True while an optimistic local write awaits server confirmation. */
-  pending?: boolean;
 }

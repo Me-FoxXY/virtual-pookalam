@@ -1,57 +1,18 @@
-import type { PaletteColor } from "./palette";
+import type { RoomAction,Snapshot } from "./room";
 
-export interface CellRecord {
-  section_id: string;
-  color: PaletteColor;
-  version: number;
-  filled_by_name: string | null;
+export class RoomError extends Error {
+  status:number;
+  constructor(status:number,message:string){super(message);this.status=status}
 }
 
-export interface LeaderRow {
-  filled_by: string;
-  filled_by_name: string;
-  sections: number;
+async function request<T>(url:string,options?:RequestInit):Promise<T>{
+  const response=await fetch(url,{...options,signal:AbortSignal.timeout(12000)});
+  const result=await response.json().catch(()=>null);
+  if(!response.ok||!result) throw new RoomError(response.status,result?.error??"Room service unavailable.");
+  return result;
 }
 
-/** GET the full painted snapshot. Returns [] on any failure (graceful degrade). */
-export async function fetchCarpet(): Promise<CellRecord[]> {
-  try {
-    const r = await fetch("/api/carpet", { headers: { Accept: "application/json" } });
-    if (!r.ok) return [];
-    return (await r.json()) as CellRecord[];
-  } catch {
-    return [];
-  }
-}
-
-export async function fetchLeaderboard(): Promise<LeaderRow[]> {
-  try {
-    const r = await fetch("/api/leaderboard");
-    if (!r.ok) return [];
-    return (await r.json()) as LeaderRow[];
-  } catch {
-    return [];
-  }
-}
-
-export interface PaintResponse {
-  ok: boolean;
-  status: number;
-  row?: { color: PaletteColor; version: number; filled_by_name: string | null };
-  error?: string;
-}
-
-export async function paintSection(sectionId: string, color: PaletteColor): Promise<PaintResponse> {
-  try {
-    const r = await fetch("/api/paint", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ sectionId, color }),
-    });
-    if (r.ok) return { ok: true, status: r.status, row: await r.json() };
-    const body = (await r.json().catch(() => ({}))) as { error?: string };
-    return { ok: false, status: r.status, error: body.error };
-  } catch {
-    return { ok: false, status: 0, error: "network" };
-  }
-}
+export const readRoom=(code:string)=> request<Snapshot>("/api/room?code="+encodeURIComponent(code));
+export const send=(action:RoomAction,data:Record<string,unknown>)=>
+  request<{code:string}>("/api/room",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...data,action})});
+export const messageFor=(err:unknown)=>err instanceof RoomError?err.message:"Connection failed. Please try again.";

@@ -1,8 +1,7 @@
 import {designs} from "../lib/designs";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PookkalamScene, type ViewPreset } from "../three/PookkalamScene";
-import { startCarpet } from "../lib/polling";
-import { usePaint } from "../hooks/usePaint";
+import type {useRoom} from "../hooks/useRoom";
 import { useReducedMotion } from "../hooks/useReducedMotion";
 
 import type { Section } from "../lib/types";
@@ -18,17 +17,11 @@ import { CompletionOverlay } from "./CompletionOverlay";
 import { Toast } from "./Toast";
 import { Eye, EyeOff, LogOut, X, BarChart3 } from "lucide-react";
 
-interface Props {
-  user: {id: string; name: string};
-  onSignOut: () => void;
-  /** When false, skip the realtime subscription (used by dev preview). */
-  live?: boolean;
-}
-
-export function CarpetLayout({ user, onSignOut, live = true }: Props) {
+type Props = ReturnType<typeof useRoom>;
+export function CarpetLayout({room,change,busy,issue}:Props) {
+  const user=room!.members.find(m=>m.id===room!.me)!;
+  const design=designs.find(d=>d.id===room!.designId)!;
   const reducedMotion = useReducedMotion();
-  const { paint, busy } = usePaint(user.name);
-
   const [color, setColor] = useState<PaletteColor>("orange");
   const [pending, setPending] = useState<PendingPaint | null>(null);
   const [hovered, setHovered] = useState<Section | null>(null);
@@ -40,10 +33,7 @@ export function CarpetLayout({ user, onSignOut, live = true }: Props) {
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
 
-  useEffect(() => {
-    if (!live) return;
-    return startCarpet();
-  }, [live]);
+  useEffect(()=>()=>{if(toastTimer.current)clearTimeout(toastTimer.current)},[]);
 
   const lastSelectTime = useRef(0);
 
@@ -70,9 +60,9 @@ export function CarpetLayout({ user, onSignOut, live = true }: Props) {
     if (!pending) return;
     const target = pending;
     setPending(null);
-    const res = await paint(target.section.id, color);
-    if (!res.ok && res.error) showToast(res.error);
-  }, [pending, color, paint, showToast]);
+    const error=await change("paint",{sectionId:target.section.id,color});
+    if(error)showToast(error);
+  },[pending,color,change,showToast]);
 
   return (
     <div className="relative h-full w-full overflow-hidden flex flex-col">
@@ -87,7 +77,7 @@ export function CarpetLayout({ user, onSignOut, live = true }: Props) {
                 Virtual Pookalam
               </span>
               <span className="hidden md:inline-block ml-2 text-[10px] font-bold uppercase tracking-wider text-amber-800 bg-amber-100/90 px-2.5 py-0.5 rounded-full border border-amber-300 shadow-2xs">
-                Onam 2026 🌸
+                {room!.code}
               </span>
             </div>
           </div>
@@ -96,8 +86,8 @@ export function CarpetLayout({ user, onSignOut, live = true }: Props) {
               <span className="text-xs font-semibold text-forest-900">{user.name}</span>
             </div>
             <button
-              onClick={onSignOut}
-              title="Sign out"
+              onClick={()=>void change("leave")}
+              title="Leave room"
               className="rounded-full p-1.5 text-forest-600 transition-colors hover:bg-forest-100 hover:text-forest-950 cursor-pointer"
             >
               <LogOut className="size-4" />
@@ -109,7 +99,7 @@ export function CarpetLayout({ user, onSignOut, live = true }: Props) {
       {/* Main View Container */}
       <div className="relative flex-1 w-full h-full overflow-hidden">
         <div className="absolute inset-0 z-10">
-          <PookkalamScene sections={designs[0].sections}
+          <PookkalamScene sections={design.sections}
             selectedId={pending?.section.id ?? null}
             view={view}
             showTarget={showTarget}
@@ -249,7 +239,7 @@ export function CarpetLayout({ user, onSignOut, live = true }: Props) {
         onCancel={() => setPending(null)}
       />
       <CompletionOverlay dismissed={completionDismissed} onClose={() => setCompletionDismissed(true)} />
-      <Toast message={toast} />
+      <Toast message={toast||issue} />
     </div>
   );
 }

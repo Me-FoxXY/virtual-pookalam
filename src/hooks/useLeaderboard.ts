@@ -1,26 +1,9 @@
-import { useEffect, useRef, useState } from "react";
 import { useCarpetStore } from "../lib/carpetStore";
-import { fetchLeaderboard, type LeaderRow } from "../lib/api";
 
-export type { LeaderRow };
-
-/**
- * Fetches the leaderboard, refreshing (debounced) whenever the carpet changes.
- */
-export function useLeaderboard() {
-  const [rows, setRows] = useState<LeaderRow[]>([]);
-  const rev = useCarpetStore((s) => s.rev);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(async () => {
-      setRows(await fetchLeaderboard());
-    }, 900);
-    return () => {
-      if (timer.current) clearTimeout(timer.current);
-    };
-  }, [rev]);
-
-  return rows;
+export function useLeaderboard(){
+  const room=useCarpetStore(s=>s.room)!;
+  const counts=new Map<string,number>();
+  for(const cell of room.cells) counts.set(cell.filledBy,(counts.get(cell.filledBy)??0)+1);
+  return room.members.map(m=>({filled_by:m.id,filled_by_name:m.name,sections:counts.get(m.id)??0}))
+    .filter(row=>row.sections>0).sort((a,b)=>b.sections-a.sections);
 }
