@@ -1,3 +1,4 @@
+import {designs} from "../lib/designs";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PookkalamScene, type ViewPreset } from "../three/PookkalamScene";
 import { startCarpet } from "../lib/polling";
@@ -108,7 +109,7 @@ export function CarpetLayout({ user, onSignOut, live = true }: Props) {
       {/* Main View Container */}
       <div className="relative flex-1 w-full h-full overflow-hidden">
         <div className="absolute inset-0 z-10">
-          <PookkalamScene
+          <PookkalamScene sections={designs[0].sections}
             selectedId={pending?.section.id ?? null}
             view={view}
             showTarget={showTarget}

@@ -4,7 +4,7 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls, ContactShadows } from "@react-three/drei";
 import { EffectComposer, Bloom, Vignette } from "@react-three/postprocessing";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
-import { SECTIONS, DESIGN_RADIUS } from "../generated/pookkalam.geometry";
+import { DESIGN_RADIUS } from "../generated/pookkalam.geometry";
 import type { Section } from "../lib/types";
 import { buildAllGeometries } from "./tileGeometry";
 import { createFlowerBumpTexture } from "./flowerTexture";
@@ -24,6 +24,7 @@ function getPresets(isMobile: boolean): Record<ViewPreset, { pos: THREE.Vector3;
 }
 
 interface SceneProps {
+  sections: Section[];
   selectedId: string | null;
   view: ViewPreset;
   showTarget: boolean;
@@ -110,8 +111,8 @@ export function PookkalamScene(props: SceneProps) {
   );
 }
 
-function Carpet({ selectedId, showTarget, reducedMotion, onSelect, onHover }: SceneProps) {
-  const geometries = useMemo(() => buildAllGeometries(SECTIONS), []);
+function Carpet({ sections, selectedId, showTarget, reducedMotion, onSelect, onHover }: SceneProps) {
+  const geometries = useMemo(() => buildAllGeometries(sections), [sections]);
   const bumpMap = useMemo(() => createFlowerBumpTexture(), []);
   useEffect(
     () => () => {
@@ -128,7 +129,7 @@ function Carpet({ selectedId, showTarget, reducedMotion, onSelect, onHover }: Sc
         <circleGeometry args={[DESIGN_RADIUS + 40, 80]} />
         <meshStandardMaterial color="#101219" roughness={0.95} metalness={0.05} />
       </mesh>
-      {SECTIONS.map((s) => (
+      {sections.map((s) => (
         <Tile
           key={s.id}
           section={s}
