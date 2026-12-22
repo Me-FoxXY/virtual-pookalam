@@ -39,7 +39,7 @@ export function RoomBar({ room, name, change, busy, notify }: Props) {
   }
   return (
     <>
-      <nav className="flex items-center justify-between gap-2 bg-canvas px-3 sm:px-6 py-3 text-forest-950 text-sm font-semibold">
+      <nav className="room-header flex items-center justify-between gap-2 bg-canvas px-3 sm:px-6 py-3 text-forest-950 text-sm font-semibold">
         <div className="hidden md:block truncate">
           <div className="font-display text-lg">{name}</div>
           <p className="text-xs text-forest-700 truncate">

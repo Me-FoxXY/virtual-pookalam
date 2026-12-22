@@ -1,3 +1,4 @@
+import { surfaceOf, type Surface } from "../lib/flowerImages";
 import * as THREE from "three";
 import { memo, useEffect, useRef } from "react";
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
@@ -8,7 +9,7 @@ import { hexOf, ghostHexOf, previewHexOf } from "../lib/palette";
 interface TileProps {
   section: Section;
   geometry: THREE.ExtrudeGeometry;
-  bumpMap: THREE.Texture;
+  textures: Record<Surface, THREE.Texture>;
   selected: boolean;
   showTarget: boolean;
   reducedMotion: boolean;
@@ -42,7 +43,7 @@ export let lastTileTapTimestamp = 0;
 export const Tile = memo(function Tile({
   section,
   geometry,
-  bumpMap,
+  textures,
   selected,
   showTarget,
   reducedMotion,
@@ -53,6 +54,7 @@ export const Tile = memo(function Tile({
   const meshRef = useRef<THREE.Mesh>(null);
   const matRef = useRef<THREE.MeshStandardMaterial>(null);
 
+  const texture = textures[surfaceOf[cell?.color ?? section.correctColor]];
   const painted = !!cell;
   const targetHex = painted
     ? hexOf(cell!.color)
@@ -165,7 +167,7 @@ export const Tile = memo(function Tile({
         const elapsed = e.timeStamp - start.time;
 
         // Valid single tap: small movement + short press
-        if (dist < 20 && elapsed < 500) {
+        if (dist < (e.pointerType === "touch" ? 10 : 5) && elapsed < 500) {
           // Mark the global timestamp so Canvas onPointerMissed can be suppressed
           lastTileTapTimestamp = Date.now();
           onSelect(section, { x: e.clientX, y: e.clientY });
@@ -182,9 +184,9 @@ export const Tile = memo(function Tile({
         color={targetHex}
         roughness={0.9}
         metalness={0}
-        bumpMap={bumpMap}
-        map={bumpMap}
-        bumpScale={0.16}
+        bumpMap={texture}
+        map={texture}
+        bumpScale={0.018}
       />
     </mesh>
   );

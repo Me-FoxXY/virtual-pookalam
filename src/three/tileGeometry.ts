@@ -28,6 +28,16 @@ export function buildTileGeometry(section: Section): THREE.ExtrudeGeometry {
     steps: 1,
   });
 
+  // Vary the grain across neighbouring sections while keeping it stable for all players.
+  const angle = section.id.split("").reduce((hash, ch) => (hash * 31 + ch.charCodeAt(0)) >>> 0, 0);
+  const uv = geo.attributes.uv;
+  const cos = Math.cos(angle),
+    sin = Math.sin(angle);
+  for (let i = 0; i < uv.count; i++) {
+    const x = uv.getX(i),
+      y = uv.getY(i);
+    uv.setXY(i, x * cos - y * sin, x * sin + y * cos);
+  }
   domeTop(geo);
   geo.computeVertexNormals();
   return geo;

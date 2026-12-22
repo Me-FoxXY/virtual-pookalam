@@ -1,3 +1,4 @@
+import { swatchStyle } from "../lib/flowerImages";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
@@ -13,7 +14,9 @@ export interface PendingPaint {
 interface Props {
   pending: PendingPaint | null;
   color: PaletteColor;
+  onChangeColor: (color: PaletteColor) => void;
   busy: boolean;
+  isMobile: boolean;
   onConfirm: () => void;
   onCancel: () => void;
 }
@@ -28,24 +31,24 @@ const INTERACTION_GUARD_MS = 350;
 /**
  * Responsive portal confirmation prompt.
  *
- * On mobile/tablet (< 768px): bottom-anchored sheet at z-99999 with dark backdrop.
+ * On compact screens: bottom-anchored sheet at z-99999 with dark backdrop.
  * On desktop: anchored near the selected tile with smart boundary clamping.
  *
  * Rendered via React Portal into document.body to escape ALL stacking contexts.
  */
-export function ConfirmPopover({ pending, color, busy, onConfirm, onCancel }: Props) {
-  const [isMobile, setIsMobile] = useState(typeof window !== "undefined" ? window.innerWidth < 768 : false);
-
+export function ConfirmPopover({
+  isMobile,
+  pending,
+  color,
+  onChangeColor,
+  busy,
+  onConfirm,
+  onCancel,
+}: Props) {
   // Track when each new pending value appears so we can gate interactions.
   const appearedAt = useRef(0);
   // Track whether the guard period has elapsed (forces re-render to enable button).
   const [interactive, setInteractive] = useState(false);
-
-  useEffect(() => {
-    const handleResize = () => setIsMobile(window.innerWidth < 768);
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, []);
 
   // Every time a new pending value arrives, reset the interaction guard.
   useEffect(() => {
@@ -112,7 +115,7 @@ export function ConfirmPopover({ pending, color, busy, onConfirm, onCancel }: Pr
               exit={{ opacity: 0 }}
               onPointerDown={(e) => e.stopPropagation()}
               onClick={guardedCancel}
-              className="fixed inset-0 bg-black/65 backdrop-blur-xs pointer-events-auto"
+              className="fixed inset-0 bg-black/30 pointer-events-auto"
               style={{ zIndex: 99998 }}
             />
           )}
@@ -127,7 +130,7 @@ export function ConfirmPopover({ pending, color, busy, onConfirm, onCancel }: Pr
             onPointerDown={(e) => e.stopPropagation()}
             className={
               isMobile
-                ? "fixed bottom-4 left-4 right-4 mx-auto max-w-sm rounded-3xl border border-white/25 bg-forest-950/95 p-5 shadow-2xl backdrop-blur text-white pointer-events-auto flex flex-col gap-3.5"
+                ? "fixed bottom-[max(12px,env(safe-area-inset-bottom))] max-h-[92dvh] overflow-y-auto left-3 right-3 mx-auto max-w-sm rounded-3xl border border-white/25 bg-forest-950/95 p-5 shadow-2xl backdrop-blur text-white pointer-events-auto flex flex-col gap-3.5"
                 : "fixed w-[260px] rounded-2xl border border-forest-800/40 bg-forest-950/95 p-4 shadow-2xl backdrop-blur text-white pointer-events-auto flex flex-col gap-3"
             }
             style={{
@@ -148,7 +151,7 @@ export function ConfirmPopover({ pending, color, busy, onConfirm, onCancel }: Pr
               </span>
               <button
                 onClick={guardedCancel}
-                className="text-white/60 hover:text-white transition-colors p-1 cursor-pointer"
+                className="text-white/60 hover:text-white transition-colors p-2 cursor-pointer"
                 aria-label="Close"
               >
                 <X className="size-4" />
@@ -159,7 +162,7 @@ export function ConfirmPopover({ pending, color, busy, onConfirm, onCancel }: Pr
             <div className="flex items-center gap-3 bg-white/5 rounded-2xl p-2.5 border border-white/10">
               <span
                 className="size-10 shrink-0 rounded-xl ring-2 ring-white/30 shadow-inner"
-                style={{ backgroundColor: flowerInfo.hex }}
+                style={{ backgroundColor: flowerInfo.hex, ...swatchStyle(color) }}
               />
               <div className="leading-tight">
                 <p className="text-xs text-white/70">Fill with flower</p>
@@ -167,6 +170,19 @@ export function ConfirmPopover({ pending, color, busy, onConfirm, onCancel }: Pr
               </div>
             </div>
 
+            {isMobile && pending.section.correctColor !== color && (
+              <button
+                className="flex items-center justify-center rounded-xl bg-white/10 gap-2 min-h-11 text-sm font-semibold"
+                disabled={!interactive || busy}
+                onClick={() => onChangeColor(pending.section.correctColor)}
+              >
+                <span
+                  className="rounded-full size-5 ring-1 ring-white/30"
+                  style={{ backgroundColor: PALETTE[pending.section.correctColor].hex }}
+                />
+                Use {PALETTE[pending.section.correctColor].flower}
+              </button>
+            )}
             {/* Action Buttons */}
             <div className="flex items-center gap-2 mt-1">
               <button

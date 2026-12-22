@@ -255,7 +255,7 @@
     width: 100%;
   }
   .art {
-    width: clamp(140px, 26vh, 235px);
+    width: clamp(130px, 22dvh, 205px);
   }
   .caption {
     margin-top: 24px;
@@ -311,8 +311,8 @@
   inset: 0.45%;
   border-radius: 50%;
   pointer-events: none;
-  background-size: 29%;
-  mix-blend-mode: soft-light;
+  background-size: 22%;
+  mix-blend-mode: multiply;
   opacity: 0.85;
 }
 
@@ -379,5 +379,58 @@
 @media (max-width: 355px) {
   .detail-options button {
     flex-direction: column;
+  }
+}
+
+@media (max-width: 800px) {
+  .lobby header {
+    padding-top: max(12px, env(safe-area-inset-top));
+  }
+  .lobby footer {
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+  }
+  .lobby .welcome {
+    gap: 16px;
+    padding-top: 4px;
+  }
+  .showcase.joining .art {
+    width: clamp(80px, 17dvh, 155px);
+  }
+  .lobby .caption {
+    margin-top: 12px;
+  }
+  .lobby .caption button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .lobby input {
+    font-size: 16px;
+  }
+  .lobby fieldset {
+    min-width: 0;
+  }
+  .lobby .choices {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+  .lobby .choices button {
+    width: 100%;
+    min-width: 0;
+    padding: 1px;
+  }
+  .lobby .caption h2 {
+    font-size: clamp(15px, 4.4vw, 18px);
+  }
+  .detail-options button {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 350px) {
+  .lobby .choices {
+    grid-template-columns: repeat(4, 1fr);
+    justify-items: center;
+  }
+  .lobby .choices button {
+    max-width: 48px;
   }
 }
