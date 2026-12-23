@@ -2,7 +2,7 @@ import type { ViewPreset } from "../three/boardCamera";
 
 const OPTIONS: { key: ViewPreset; label: string }[] = [
   { key: "top", label: "Top" },
-  { key: "tilted", label: "Tilted" },
+  { key: "tilted", label: "3D" },
   { key: "angled", label: "Angled" },
 ];
 
@@ -19,6 +19,7 @@ export function ViewPresets({ view, onChange }: Props) {
         {OPTIONS.map((o) => (
           <button
             key={o.key}
+            aria-pressed={view === o.key}
             onClick={() => onChange(o.key)}
             className={`flex-1 rounded-lg px-2 py-1.5 text-sm font-semibold transition-all cursor-pointer ${
               view === o.key

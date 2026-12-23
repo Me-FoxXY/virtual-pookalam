@@ -81,7 +81,7 @@ export function PookkalamScene(props: SceneProps) {
       onPointerCancelCapture={() => {
         tap.current = null;
       }}
-      frameloop={props.view.preset === "top" || props.zoomed ? "demand" : "always"}
+      frameloop={props.view.preset !== "angled" || props.zoomed || props.reducedMotion ? "demand" : "always"}
       flat
       shadows={!isMobile}
       dpr={[1, isMobile ? 1.75 : 1.6]}
@@ -96,11 +96,11 @@ export function PookkalamScene(props: SceneProps) {
     >
       <color attach="background" args={["#15171f"]} />
 
-      <ambientLight intensity={2.05} />
+      <ambientLight intensity={1.65} />
       <hemisphereLight args={["#cfd6ff", "#2a2130", 0.6]} />
       <directionalLight
-        position={[9, 17, 7]}
-        intensity={2.45}
+        position={[-12, 16, 8]}
+        intensity={3.15}
         castShadow={!isMobile}
         shadow-mapSize={[2048, 2048]}
         shadow-camera-left={-14}
@@ -108,6 +108,7 @@ export function PookkalamScene(props: SceneProps) {
         shadow-camera-top={14}
         shadow-camera-bottom={-14}
         shadow-bias={-0.0004}
+        shadow-normalBias={0.016}
       />
       <pointLight position={[-11, 7, -9]} intensity={0.6} color="#f5a24f" />
       <pointLight position={[9, 5, -10]} intensity={0.3} color="#5865f2" />
@@ -158,7 +159,7 @@ function Carpet({ sections, selectedId, showTarget, reducedMotion, onSelect, onH
 
   return (
     <group rotation-x={-Math.PI / 2} scale={SCALE}>
-      {/* dark floor plate under the carpet */}
+      {/* The top of the tray also catches taps in narrow seams. */}
       <mesh
         position={[0, 0, -8]}
         receiveShadow
@@ -202,8 +203,16 @@ function Carpet({ sections, selectedId, showTarget, reducedMotion, onSelect, onH
           if (closest) onSelect(closest, { x: e.clientX, y: e.clientY });
         }}
       >
-        <circleGeometry args={[DESIGN_RADIUS + 40, 80]} />
-        <meshStandardMaterial color="#101219" roughness={0.95} metalness={0.05} />
+        <circleGeometry args={[DESIGN_RADIUS + 17, 160]} />
+        <meshStandardMaterial color="#52331f" roughness={0.68} metalness={0.35} />
+      </mesh>
+      <mesh position={[0, 0, -13]} rotation-x={Math.PI / 2}>
+        <cylinderGeometry args={[DESIGN_RADIUS + 17, DESIGN_RADIUS + 10, 10, 160, 1, true]} />
+        <meshStandardMaterial color="#81502b" roughness={0.54} metalness={0.52} />
+      </mesh>
+      <mesh position={[0, 0, -4]}>
+        <torusGeometry args={[DESIGN_RADIUS + 12, 5, 10, 160]} />
+        <meshStandardMaterial color="#edb762" roughness={0.4} metalness={0.54} />
       </mesh>
       {sections.map((s) => (
         <Tile
@@ -241,7 +250,7 @@ function SceneControls({ compact, view, reducedMotion, zoomRequest, zoomed, drag
     orbit.enableDamping = !reducedMotion;
     orbit.dampingFactor = 0.17;
     orbit.screenSpacePanning = false;
-    orbit.maxPolarAngle = THREE.MathUtils.degToRad(75);
+    orbit.maxPolarAngle = THREE.MathUtils.degToRad(70);
     orbit.autoRotateSpeed = 0.45;
     orbit.cursor.copy(BOARD_CENTRE);
     const start = () => {
@@ -304,7 +313,7 @@ function SceneControls({ compact, view, reducedMotion, zoomRequest, zoomed, drag
       invalidate();
     }
     orbit.autoRotate =
-      !next && !zoomed && view.preset !== "top" && !reducedMotion && performance.now() > idleUntil.current;
+      !next && !zoomed && view.preset === "angled" && !reducedMotion && performance.now() > idleUntil.current;
     orbit.update(dt);
   }, -1);
   return null;
