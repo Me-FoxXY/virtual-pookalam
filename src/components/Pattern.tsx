@@ -3,9 +3,9 @@ import type { Design } from "../lib/designs";
 import { hexOf } from "../lib/palette";
 
 // A single canvas keeps large designs out of the DOM, especially in the thumbnail strip.
-function FestivalPreview({ design, small }: { design: Design; small: boolean }) {
+function CanvasPreview({ design, small }: { design: Design; small: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const size = small ? 192 : 1200;
+  const size = small ? 144 : 1200;
   useLayoutEffect(() => {
     const ctx = ref.current!.getContext("2d");
     if (!ctx) return;
@@ -30,7 +30,7 @@ function FestivalPreview({ design, small }: { design: Design; small: boolean }) 
 }
 
 export const Pattern = memo(function Pattern({ design, small = false }: { design: Design; small?: boolean }) {
-  if (design.id.startsWith("festival-")) return <FestivalPreview design={design} small={small} />;
+  if (small || design.id.startsWith("festival-")) return <CanvasPreview design={design} small={small} />;
   return (
     <svg aria-hidden="true" viewBox="-505 -505 1010 1010" className="block size-full">
       <circle r="500" fill="#641c20" />

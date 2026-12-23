@@ -1,6 +1,6 @@
 import petalUrl from "../flowers/marigolds.webp";
 import { useRef, useState, type FormEvent } from "react";
-import { ArrowRight, ChevronLeft, ChevronRight, CircleHelp, Flower2, X } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight, CircleHelp, Flower2, Pause, Play, X } from "lucide-react";
 import { festivals } from "../lib/festivals";
 import { patterns } from "../lib/designs";
 import { send, messageFor } from "../lib/api";
@@ -27,6 +27,7 @@ function Blossom() {
 }
 
 export function Lobby({ invite, issue }: { invite: string; issue: string }) {
+  const [paused, setPaused] = useState(false);
   const [join, setJoin] = useState(!!invite);
   const [code, setCode] = useState(invite);
   const [name, setName] = useState("");
@@ -69,20 +70,48 @@ export function Lobby({ invite, issue }: { invite: string; issue: string }) {
     setError("");
   }
   return (
-    <main className="lobby scroll-slim">
+    <main className="lobby scroll-slim" data-paused={paused || undefined}>
       <FallingLeaves />
       <header>
         <div className="wordmark">
           <Blossom />
           Virtual Pookalam
         </div>
-        <button className="guide" onClick={() => dialog.current?.showModal()}>
-          <CircleHelp size={17} /> How to play
-        </button>
+        <div className="lobby-tools">
+          <button
+            type="button"
+            className="motion-toggle"
+            aria-label={paused ? "Play background animation" : "Pause background animation"}
+            title={paused ? "Play background animation" : "Pause background animation"}
+            onClick={() => setPaused(!paused)}
+          >
+            {paused ? <Play size={16} /> : <Pause size={16} />}
+          </button>
+          <button className="guide" aria-label="How to play" onClick={() => dialog.current?.showModal()}>
+            <CircleHelp size={17} /> <span>How to play</span>
+          </button>
+        </div>
       </header>
       <section className="welcome">
         <div className={join ? "showcase joining" : "showcase"}>
           <div className="art">
+            <svg
+              className="halo"
+              aria-hidden="true"
+              viewBox="-300 -300 600 600"
+              fill="none"
+              stroke="currentColor"
+            >
+              <circle r="257" />
+              <circle r="271" strokeWidth="3" strokeDasharray="0.5 7.38" strokeLinecap="round" />
+              <circle r="283" strokeOpacity=".55" />
+              {Array.from({ length: 8 }, (_, i) => (
+                <g key={i} transform={"rotate(" + 45 * i + ") translate(0 -283)"}>
+                  <path d="M-15 0Q-4 -2 0 -12Q4 -2 15 0Q4 2 0 12Q-4 2 -15 0Z" fill="#fff0cd" />
+                  <path d="M0 -6L4 0L0 6L-4 0Z" fill="currentColor" />
+                </g>
+              ))}
+            </svg>
             <Pattern design={join ? patterns[0].detailed : design} />
             <span
               aria-hidden="true"
@@ -127,11 +156,21 @@ export function Lobby({ invite, issue }: { invite: string; issue: string }) {
           <div className="eyebrow">
             <Flower2 size={16} /> Celebrate Onam
           </div>
-          <h1>{join ? "Join your friends" : "Bloom together"}</h1>
+          <h1>
+            {join ? (
+              <>
+                Join your <em>friends</em>
+              </>
+            ) : (
+              <>
+                Bloom <em>together</em>
+              </>
+            )}
+          </h1>
           <p>
             {join
               ? "Enter your name and the code shared by your host."
-              : "Pick a Pookalam to colour together. Choose Festival for a larger group."}
+              : "Choose a design and invite friends to colour it with you."}
           </p>
           <div className="modes">
             <button type="button" aria-pressed={!join} onClick={() => mode(false)}>
@@ -146,6 +185,8 @@ export function Lobby({ invite, issue }: { invite: string; issue: string }) {
             <input
               required
               name="name"
+              autoCapitalize="words"
+              enterKeyHint={join ? "next" : "go"}
               aria-invalid={invalid === "name"}
               aria-describedby={invalid === "name" ? "entry-error" : undefined}
               autoComplete="off"
@@ -161,6 +202,8 @@ export function Lobby({ invite, issue }: { invite: string; issue: string }) {
               Room code
               <input
                 className="room-input"
+                autoCapitalize="characters"
+                enterKeyHint="go"
                 name="code"
                 aria-invalid={invalid === "code"}
                 aria-describedby={invalid === "code" ? "entry-error" : undefined}
@@ -176,6 +219,9 @@ export function Lobby({ invite, issue }: { invite: string; issue: string }) {
             </label>
           ) : (
             <>
+              <div className="size-caption">
+                Painting size <span>Festival for larger groups</span>
+              </div>
               <div className="detail-options" role="group" aria-label="Painting size">
                 {(["classic", "detailed", "festival"] as const).map((option) => (
                   <button
