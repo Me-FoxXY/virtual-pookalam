@@ -1,3 +1,4 @@
+import { festivals } from "./festivals.js";
 import { codeFor, type PaletteColor as Color } from "./palette.js";
 import type { Section } from "./types.js";
 import { getDesign as previousDesign } from "./previousDesigns.js";
@@ -385,5 +386,5 @@ export const patterns = [
   }),
 ];
 
-export const designs = patterns.flatMap((p) => [p.detailed, p.classic]);
+export const designs = [...patterns.flatMap((p) => [p.detailed, p.classic]), ...festivals];
 export const getDesign = (id: string) => designs.find((d) => d.id === id) ?? previousDesign(id);

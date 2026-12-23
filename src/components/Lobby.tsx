@@ -1,6 +1,7 @@
 import petalUrl from "../flowers/marigolds.webp";
 import { useRef, useState, type FormEvent } from "react";
 import { ArrowRight, ChevronLeft, ChevronRight, CircleHelp, Flower2, X } from "lucide-react";
+import { festivals } from "../lib/festivals";
 import { patterns } from "../lib/designs";
 import { send, messageFor } from "../lib/api";
 import { Pattern } from "./Pattern";
@@ -28,13 +29,18 @@ export function Lobby({ invite, issue }: { invite: string; issue: string }) {
   const [join, setJoin] = useState(!!invite);
   const [code, setCode] = useState(invite);
   const [name, setName] = useState("");
-  const [index, setIndex] = useState(0);
+  const [standardIndex, setStandardIndex] = useState(0);
+  const [festivalIndex, setFestivalIndex] = useState(0);
   const [invalid, setInvalid] = useState<"name" | "code" | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
-  const [size, setSize] = useState<"classic" | "detailed">("detailed");
-  const design = patterns[index][size];
+  const [size, setSize] = useState<"classic" | "detailed" | "festival">("detailed");
+  const isFestival = size === "festival";
+  const index = isFestival ? festivalIndex : standardIndex;
+  const setIndex = isFestival ? setFestivalIndex : setStandardIndex;
+  const designs = isFestival ? festivals : patterns.map((p) => p.classic);
+  const design = size === "festival" ? festivals[index] : patterns[index][size];
   async function enter(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const field = !name.trim() ? "name" : join && !/^[A-HJ-NP-Z2-9]{6}$/.test(code.trim()) ? "code" : null;
@@ -87,20 +93,20 @@ export function Lobby({ invite, issue }: { invite: string; issue: string }) {
               <button
                 type="button"
                 aria-label="Previous design"
-                onClick={() => setIndex((index + patterns.length - 1) % patterns.length)}
+                onClick={() => setIndex((index + designs.length - 1) % designs.length)}
               >
                 <ChevronLeft />
               </button>
               <div aria-live="polite">
                 <h2>{design.name}</h2>
                 <p>
-                  {design.difficulty} · {design.sections.length} areas
+                  {design.difficulty} · {design.sections.length.toLocaleString("en-US")} areas
                 </p>
               </div>
               <button
                 type="button"
                 aria-label="Next design"
-                onClick={() => setIndex((index + 1) % patterns.length)}
+                onClick={() => setIndex((index + 1) % designs.length)}
               >
                 <ChevronRight />
               </button>
@@ -123,7 +129,7 @@ export function Lobby({ invite, issue }: { invite: string; issue: string }) {
           <p>
             {join
               ? "Enter your name and the code shared by your host."
-              : "Pick a design and invite friends to colour a Pookalam, one petal at a time."}
+              : "Pick a Pookalam to colour together. Choose Festival for a larger group."}
           </p>
           <div className="modes">
             <button type="button" aria-pressed={!join} onClick={() => mode(false)}>
@@ -168,35 +174,41 @@ export function Lobby({ invite, issue }: { invite: string; issue: string }) {
             </label>
           ) : (
             <>
-              <fieldset>
-                <legend>Choose a design</legend>
-                <div className="choices">
-                  {patterns.map(({ classic: d }, i) => (
-                    <button
-                      type="button"
-                      key={d.id}
-                      aria-pressed={i === index}
-                      aria-label={d.name}
-                      onClick={() => setIndex(i)}
-                    >
-                      <Pattern design={d} />
-                    </button>
-                  ))}
-                </div>
-              </fieldset>
               <div className="detail-options" role="group" aria-label="Painting size">
-                {(["classic", "detailed"] as const).map((option) => (
+                {(["classic", "detailed", "festival"] as const).map((option) => (
                   <button
                     key={option}
                     type="button"
                     aria-pressed={size === option}
                     onClick={() => setSize(option)}
                   >
-                    <span>{option === "classic" ? "Classic" : "Detailed"}</span>
-                    <span>{patterns[index][option].sections.length} areas</span>
+                    <span>
+                      {option === "festival" ? "Festival" : option === "classic" ? "Classic" : "Detailed"}
+                    </span>
+                    <span>
+                      {option === "festival" ? "530–1,016" : patterns[standardIndex][option].sections.length}{" "}
+                      areas
+                    </span>
                   </button>
                 ))}
               </div>
+              <fieldset>
+                <legend>{isFestival ? "Choose a festival design" : "Choose a design"}</legend>
+                <div className={isFestival ? "festival-choices" : "choices"}>
+                  {designs.map((d, i) => (
+                    <button
+                      type="button"
+                      key={d.id}
+                      aria-pressed={i === index}
+                      aria-label={isFestival ? d.name + ", " + d.sections.length + " areas" : d.name}
+                      onClick={() => setIndex(i)}
+                    >
+                      <Pattern design={d} small />
+                      {isFestival && <span>{d.sections.length.toLocaleString("en-US")}</span>}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
             </>
           )}
           {(error || (join && issue)) && (
@@ -222,8 +234,8 @@ export function Lobby({ invite, issue }: { invite: string; issue: string }) {
         <h2>How to play</h2>
         <ol>
           <li>
-            Choose Classic for a quick design or Detailed for a longer group session. Share the six-character
-            code with friends.
+            Choose Classic for a quick design, Detailed for a longer session or Festival for a large group. On
+            Festival designs, use Show gaps after your first fill to find the remaining areas.
           </li>
           <li>Copy the room link to invite others. Anyone with the code can join an unlocked room.</li>
           <li>

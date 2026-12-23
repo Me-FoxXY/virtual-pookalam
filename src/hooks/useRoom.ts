@@ -10,27 +10,31 @@ export function useRoom(code: string) {
   const [issue, setIssue] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const refresh = useCallback(async () => {
-    try {
-      const snapshot = await readRoom(code);
-      useCarpetStore.getState().receive(snapshot);
-      setIssue("");
-    } catch (error) {
-      if (error instanceof RoomError && [400, 401, 403, 404, 410].includes(error.status)) {
-        setEnded(true);
-        setIssue(error.status === 401 && !useCarpetStore.getState().room ? "" : error.message);
-      } else setIssue("Connection interrupted. Reconnecting…");
-    } finally {
-      setLoading(false);
-    }
-  }, [code]);
+  const refresh = useCallback(
+    async (poll = false) => {
+      try {
+        const current = useCarpetStore.getState().room;
+        const snapshot = await readRoom(code, poll && current?.code === code ? current.revision : undefined);
+        if (!("unchanged" in snapshot)) useCarpetStore.getState().receive(snapshot);
+        setIssue("");
+      } catch (error) {
+        if (error instanceof RoomError && [400, 401, 403, 404, 410].includes(error.status)) {
+          setEnded(true);
+          setIssue(error.status === 401 && !useCarpetStore.getState().room ? "" : error.message);
+        } else setIssue("Connection interrupted. Reconnecting…");
+      } finally {
+        setLoading(false);
+      }
+    },
+    [code],
+  );
 
   useEffect(() => {
     if (!code || ended) return;
     let disposed = false;
     let timer: number;
     const poll = async () => {
-      await refresh();
+      await refresh(true);
       if (!disposed) timer = window.setTimeout(poll, 2000);
     };
     void poll();

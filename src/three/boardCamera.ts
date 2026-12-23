@@ -35,9 +35,10 @@ export function cameraGoal(
   mult: number,
   compact: boolean,
   reset: boolean,
+  dense = false,
 ) {
   const fit = reset || boardZoom(orbit) === "fit";
-  const minDistance = mult * (compact ? 2.1 : 2.65);
+  const minDistance = mult * (dense ? 1.7 : compact ? 2.1 : 2.65);
   // Preserve the current magnification across viewport changes and view presets.
   const maxDistance = directions[preset].length() * mult;
   const distance = fit ? maxDistance : (orbit.getDistance() * minDistance) / orbit.minDistance;

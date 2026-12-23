@@ -343,6 +343,8 @@
 }
 .detail-options button {
   display: flex;
+  flex-direction: column;
+  min-width: 0;
   flex: 1;
   align-items: center;
   justify-content: space-between;
@@ -374,11 +376,6 @@
   }
   .detail-options button span + span {
     font-size: 11px;
-  }
-}
-@media (max-width: 355px) {
-  .detail-options button {
-    flex-direction: column;
   }
 }
 
@@ -432,5 +429,47 @@
   }
   .lobby .choices button {
     max-width: 48px;
+  }
+}
+
+.festival-choices {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+.festival-choices button {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 13px;
+  border: 1px solid #ded8c7;
+  padding: 6px;
+  background: #fffdf6;
+}
+.festival-choices canvas {
+  width: min(100%, 64px);
+  height: auto;
+  aspect-ratio: 1;
+}
+.festival-choices button[aria-pressed="true"] {
+  background: #edf5e8;
+  border-color: #285739;
+  box-shadow: inset 0 0 0 0.5px #285739;
+}
+@media (max-width: 400px) {
+  .detail-options {
+    gap: 5px;
+  }
+  .detail-options button {
+    padding: 9px 3px;
+  }
+  .detail-options button span + span {
+    font-size: 10px;
+  }
+  .festival-choices {
+    gap: 5px;
   }
 }

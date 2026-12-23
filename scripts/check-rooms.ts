@@ -6,11 +6,14 @@ const url = "http://127.0.0.1:5189/api/room";
 function browser() {
   const cookies = new Map<string, string>();
   return async (code: string, action = "", data: Record<string, unknown> = {}, expected = 200) => {
-    const response = await fetch(url + "?code=" + code, {
-      method: action ? "POST" : "GET",
-      headers: { "Content-Type": "application/json", cookie: cookies.get(code) ?? "" },
-      body: action ? JSON.stringify({ action, code, ...data }) : undefined,
-    });
+    const response = await fetch(
+      url + "?code=" + code + (data.since === undefined ? "" : "&since=" + data.since),
+      {
+        method: action ? "POST" : "GET",
+        headers: { "Content-Type": "application/json", cookie: cookies.get(code) ?? "" },
+        body: action ? JSON.stringify({ action, code, ...data }) : undefined,
+      },
+    );
     const result = await response.json();
     assert.equal(response.status, expected, action + " " + JSON.stringify(result));
     const cookie = response.headers.get("set-cookie");
@@ -48,6 +51,33 @@ assert.equal(painted.designId, detailed.id);
 assert.equal(painted.cells[0].sectionId, borderPaint.sectionId);
 await guest(a, "paint", borderPaint, 400);
 await host(c, "close");
+const largest = designs.find((d) => d.id === "festival-sun")!;
+const { code: festival } = await host("", "create", { designId: largest.id, name: "Host" }, 201);
+const guests = Array.from({ length: 6 }, () => browser());
+await Promise.all(guests.map((g, i) => g(festival, "join", { name: "Friend " + i })));
+const before = await host(festival);
+assert.deepEqual(await host(festival, "", { since: before.revision }), { unchanged: true });
+await outsider(festival, "", { since: before.revision }, 401);
+await Promise.all(
+  guests.map((g, i) =>
+    g(festival, "paint", {
+      generation: 0,
+      sectionId: largest.sections[largest.sections.length - 1 - i].id,
+      color: "white",
+    }),
+  ),
+);
+const after = await host(festival, "", { since: before.revision });
+assert.equal(after.cells.length, guests.length);
+assert.equal(new Set(after.cells.map((cell) => cell.filledBy)).size, guests.length);
+await host(festival, "paint", { generation: 0, sectionId: after.cells[0].sectionId, color: "red" });
+const repainted = await guests[0](festival);
+assert.equal(repainted.cells.length, guests.length);
+assert.equal(repainted.cells.find((c) => c.sectionId === after.cells[0].sectionId)?.color, "red");
+await host(festival, "reset");
+assert.equal((await guests[1](festival, "", { since: repainted.revision })).cells.length, 0);
+await host(festival, "close");
+console.log("Passed festival room, concurrent guests, revision polling and repaint.");
 const paint = { sectionId: "lotus-v2-1", color: "red", generation: 0 };
 await guest(b, "paint", paint, 401);
 await guest(a, "paint", { ...paint, sectionId: "royal-v2-1" }, 400);

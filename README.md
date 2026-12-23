@@ -1,13 +1,14 @@
 # Virtual Pookalam
 
-Create a flower carpet with friends for Onam. Choose one of eight designs, enter a display name and share the room code or link. Guests can join from a phone or desktop browser with WebGL 2.
+Create a flower carpet with friends for Onam. Choose one of twelve designs, enter a display name and share the room code or link. Guests can join from a phone or desktop browser with WebGL 2.
 
 Created by [Me-FoxXY](https://github.com/Me-FoxXY).
 
 ## Playing together
 
+- For larger groups, choose **Festival** when creating a room. Choose Jasmine Courtyard (530 areas), Lotus Lake (614), Peacock Garden (745) or Temple Sun (1,016). Flower centres, individual petals and the spaces around them are separate areas. After the first fill, **Show gaps** highlights unfilled areas for you without changing the shared painting.
 - Choose **Detailed** for 151–282 areas, with individually paintable flowers and leaves along the border. Choose **Classic** for the original 21–54 areas. The host sets this when creating the room.
-- Tap a flower colour, select a petal and confirm. When zoomed in, drag to reach the edges and select **Fit view** on the thumbnail to see the whole design. The finished preview shows the suggested colours for empty sections.
+- Tap a flower colour, select a petal and confirm. For small petals, select **Top** and zoom in. Use **Move** to reach the edges, **Rotate** to change direction and select **Fit view** on the thumbnail to see the whole design. The finished preview shows the suggested colours for empty sections.
 - Each room has its own progress and leaderboard. Repainting transfers credit for that section to its latest painter.
 - Open the people menu to see participants. Hosts can lock entry, remove a guest, reset the painting or permanently close the room.
 - Leaving keeps your identity on the same browser for up to 30 days from entry. Save the link before leaving. Clearing cookies or switching devices loses the host credential. Names are reserved per room.
@@ -30,13 +31,13 @@ Open [the lobby](http://127.0.0.1:5189/) and use a separate browser profile for 
 
 ## Verification
 
-Run `npm run build` to generate the Prisma client, type-check the app and API, and build the frontend. With the local development server running on port 5189 against a test database, run `npm run test:rooms`. It creates and closes temporary rooms and checks guest permissions, isolation, concurrent painting, reset and re-entry. The tests leave closed rooms in that database.
+Run `npm run build` to generate the Prisma client, type-check the app and API, and build the frontend. Run `npm run test:camera` to check pinch, pan, rotation and maximum zoom. Run `npm run test:designs` to check the geometry of all 20 board variants and selection of each Festival area. With the local development server running on port 5189 against a test database, run `npm run test:rooms`. It creates and closes temporary rooms and checks guest permissions, isolation, concurrent painting, reset and re-entry. The tests leave closed rooms in that database.
 
 ## Architecture
 
-React, Three.js and Zustand render the shared board. The Vite development middleware and the Vercel deployment use the same `api/room.ts` handler. Clients refresh every two seconds. A room revision prevents stale snapshots overwriting newer ones. A generation counter rejects writes from before a reset. Keep section IDs stable when editing a design already used in rooms.
+React, Three.js and Zustand render the shared board. The Vite development middleware and the Vercel deployment use the same `api/room.ts` handler. Clients poll every two seconds with the current revision. The server verifies membership and skips sending the full painting when nothing has changed. A room revision prevents stale snapshots overwriting newer ones. A generation counter rejects writes from before a reset. Keep section IDs stable when editing a design already used in rooms.
 
-The design catalogue lives in `src/lib/designs.ts`. New rooms use curved floral inlays. Previously created rooms retain their original patterns so existing paintings still match their IDs. Run `npm run test:designs` to check the mesh area of every new region. No database seed is required.
+The design catalogue lives in `src/lib/designs.ts`. The Festival collection in `src/lib/festivals.ts` generates its outlines on demand. One mesh groups sections by flower texture for up to four draw calls per pass, with a shared animation loop for active fills. Previously created rooms retain their original patterns so existing paintings still match their IDs. No database seed is required.
 
 ## Branches and hosting
 

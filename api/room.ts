@@ -29,9 +29,22 @@ async function limitEntry(req: Req) {
   if (bucket.attempts > 30) throw new Problem(429, "Too many attempts. Try again in a minute.");
 }
 
-async function snapshot(req: Req, code: string): Promise<Snapshot> {
+async function snapshot(req: Req, code: string, since: number): Promise<Snapshot | { unchanged: true }> {
   const digest = sessionDigest(req, code);
   if (!digest) throw new Problem(401, "Join this room to start painting.");
+  // Revalidate the requesting guest even when the client already has this revision.
+  if (Number.isInteger(since) && since >= 0 && since <= 2147483647) {
+    const current = await prisma.room.findFirst({
+      where: {
+        code,
+        revision: since,
+        closed: false,
+        members: { some: { digest, active: true, removed: false } },
+      },
+      select: { revision: true },
+    });
+    if (current) return { unchanged: true };
+  }
   const [room] = await prisma.$transaction(
     [
       prisma.room.findFirst({
@@ -90,6 +103,16 @@ async function create(name: string, designId: string) {
   throw new Problem(503, "Could not assign a code. Please retry.");
 }
 
+const areaIds = new Map<string, Set<string>>();
+function hasSection(designId: string, sectionId: string) {
+  if (!areaIds.has(designId)) {
+    const design = getDesign(designId);
+    if (!design) return false;
+    areaIds.set(designId, new Set(design.sections.map((s) => s.id)));
+  }
+  return areaIds.get(designId)!.has(sectionId);
+}
+
 async function change(req: Req, code: string, body: Record<string, unknown>, name: string) {
   const digest = sessionDigest(req, code);
   const action = body.action;
@@ -130,10 +153,7 @@ async function change(req: Req, code: string, body: Record<string, unknown>, nam
           throw new Problem(409, "The host reset the design. Please try again.");
         const sectionId = String(body.sectionId);
         const color = body.color as PaletteColor;
-        if (
-          !PALETTE_COLORS.includes(color) ||
-          !getDesign(room.designId)?.sections.some((s) => s.id === sectionId)
-        )
+        if (!PALETTE_COLORS.includes(color) || !hasSection(room.designId, sectionId))
           throw new Problem(400, "Unknown petal or colour.");
         if (me.lastPaint && Date.now() - me.lastPaint.getTime() < 200)
           throw new Problem(429, "Please slow down.");
@@ -178,8 +198,9 @@ async function change(req: Req, code: string, body: Record<string, unknown>, nam
 export default async function handler(req: Req, res: Res) {
   try {
     if (req.method === "GET") {
-      const code = validCode(new URL(req.url ?? "/", "http://local").searchParams.get("code"));
-      return json(res, 200, await snapshot(req, code));
+      const params = new URL(req.url ?? "/", "http://local").searchParams;
+      const code = validCode(params.get("code"));
+      return json(res, 200, await snapshot(req, code, Number(params.get("since") ?? -1)));
     }
     if (req.method !== "POST") throw new Problem(405, "Method not allowed.");
     const body = await readBody(req);

@@ -16,9 +16,7 @@ import {
 } from "./boardCamera";
 import { DESIGN_RADIUS } from "../generated/pookkalam.geometry";
 import type { Section } from "../lib/types";
-import { buildAllGeometries } from "./tileGeometry";
-import { useFlowerTextures } from "./flowerTexture";
-import { Tile, lastTileTapTimestamp } from "./Tile";
+import { FlowerBeds } from "./FlowerBeds";
 
 const SCALE = 0.018;
 
@@ -31,7 +29,7 @@ interface SceneProps {
   sections: Section[];
   selectedId: string | null;
   view: { preset: ViewPreset; fit: boolean };
-  showTarget: boolean;
+  guide: "guide" | "preview" | "gaps";
   reducedMotion: boolean;
   onSelect: (section: Section, screen: { x: number; y: number }) => void;
   onHover: (section: Section | null) => void;
@@ -48,22 +46,6 @@ export function PookkalamScene(props: SceneProps) {
     [props.onSelect],
   );
   const isMobile = props.compact;
-
-  /**
-   * Guard against false onPointerMissed dismissals.
-   *
-   * On mobile, R3F fires onPointerMissed on the Canvas DOM element for every
-   * pointer-up that doesn't hit a mesh with an onPointerDown handler, OR when
-   * the raycast "misses" due to touch imprecision. This can fire in the same
-   * event loop tick as a valid Tile tap, immediately clearing the pending state.
-   *
-   * Solution: check the global `lastTileTapTimestamp` exported from Tile.tsx.
-   * If a tile was tapped within the last 400ms, suppress the background click.
-   */
-  const handlePointerMissed = useCallback(() => {
-    if (Date.now() - lastTileTapTimestamp < 400) return;
-    props.onBackgroundClick();
-  }, [props.onBackgroundClick]);
 
   return (
     <Canvas
@@ -91,7 +73,7 @@ export function PookkalamScene(props: SceneProps) {
         near: 0.1,
         far: 250,
       }}
-      onPointerMissed={handlePointerMissed}
+      onPointerMissed={props.onBackgroundClick}
       gl={{ antialias: true, powerPreference: "high-performance" }}
     >
       <color attach="background" args={["#15171f"]} />
@@ -146,17 +128,8 @@ export function PookkalamScene(props: SceneProps) {
   );
 }
 
-function Carpet({ sections, selectedId, showTarget, reducedMotion, onSelect, onHover }: SceneProps) {
+function Carpet({ sections, selectedId, guide, reducedMotion, onSelect, onHover }: SceneProps) {
   const floorTap = useRef<{ x: number; y: number; time: number } | null>(null);
-  const geometries = useMemo(() => buildAllGeometries(sections), [sections]);
-  const textures = useFlowerTextures();
-  useEffect(
-    () => () => {
-      geometries.forEach((g) => g.dispose());
-    },
-    [geometries],
-  );
-
   return (
     <group rotation-x={-Math.PI / 2} scale={SCALE}>
       {/* The top of the tray also catches taps in narrow seams. */}
@@ -214,24 +187,28 @@ function Carpet({ sections, selectedId, showTarget, reducedMotion, onSelect, onH
         <torusGeometry args={[DESIGN_RADIUS + 12, 5, 10, 160]} />
         <meshStandardMaterial color="#edb762" roughness={0.4} metalness={0.54} />
       </mesh>
-      {sections.map((s) => (
-        <Tile
-          key={s.id}
-          section={s}
-          geometry={geometries.get(s.id)!}
-          textures={textures}
-          selected={selectedId === s.id}
-          showTarget={showTarget}
-          reducedMotion={reducedMotion}
-          onSelect={onSelect}
-          onHover={onHover}
-        />
-      ))}
+      <FlowerBeds
+        sections={sections}
+        selectedId={selectedId}
+        guide={guide}
+        reducedMotion={reducedMotion}
+        onSelect={onSelect}
+        onHover={onHover}
+      />
     </group>
   );
 }
 
-function SceneControls({ compact, view, reducedMotion, zoomRequest, zoomed, dragMode, onZoom }: SceneProps) {
+function SceneControls({
+  sections,
+  compact,
+  view,
+  reducedMotion,
+  zoomRequest,
+  zoomed,
+  dragMode,
+  onZoom,
+}: SceneProps) {
   const camera = useThree((s) => s.camera);
   const canvas = useThree((s) => s.gl.domElement);
   const invalidate = useThree((s) => s.invalidate);
@@ -285,11 +262,11 @@ function SceneControls({ compact, view, reducedMotion, zoomRequest, zoomed, drag
   useEffect(() => {
     const reset = !previousView.current || (view !== previousView.current && view.fit);
     previousView.current = view;
-    goal.current = cameraGoal(orbit, view.preset, mult, compact, reset);
+    goal.current = cameraGoal(orbit, view.preset, mult, compact, reset, sections.length > 400);
     orbit.autoRotate = false;
     idleUntil.current = performance.now() + 4500;
     invalidate();
-  }, [orbit, view, mult, compact, invalidate]);
+  }, [orbit, view, mult, compact, sections, invalidate]);
 
   useEffect(() => {
     if (!zoomRequest) return;

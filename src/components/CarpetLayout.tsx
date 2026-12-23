@@ -20,7 +20,7 @@ import { FlowerLegend } from "./FlowerLegend";
 import { ConfirmPopover, type PendingPaint } from "./ConfirmPopover";
 import { CompletionOverlay } from "./CompletionOverlay";
 import { Toast } from "./Toast";
-import { Eye, EyeOff, X, BarChart3, Minus, Plus, Move, Rotate3D } from "lucide-react";
+import { Eye, EyeOff, X, BarChart3, Minus, Plus, Move, Rotate3D, ScanSearch } from "lucide-react";
 
 type Session = ReturnType<typeof useRoom>;
 type Props = Omit<Session, "room"> & { room: NonNullable<Session["room"]> };
@@ -47,7 +47,10 @@ export function CarpetLayout({ room, change, busy, issue }: Props) {
   const zoomed = zoom !== "fit";
   const [view, setView] = useState<{ preset: ViewPreset; fit: boolean }>({ preset: "tilted", fit: true });
   const changeView = (preset: ViewPreset) => setView({ preset, fit: false });
-  const [showTarget, setShowTarget] = useState(false);
+  const [guide, setGuide] = useState<"guide" | "preview" | "gaps">("guide");
+  const canShowGaps = design.difficulty === "Festival" && painted > 0 && painted < design.sections.length;
+  const showTarget = guide === "preview";
+  const togglePreview = () => setGuide(showTarget ? "guide" : "preview");
   const [toast, setToast] = useState<string | null>(null);
   const [completionDismissed, setCompletionDismissed] = useState(false);
   const [mobileStatsOpen, setMobileStatsOpen] = useState(false);
@@ -106,7 +109,7 @@ export function CarpetLayout({ room, change, busy, issue }: Props) {
               sections={design.sections}
               selectedId={pending?.section.id ?? null}
               view={view}
-              showTarget={showTarget}
+              guide={guide === "gaps" && !canShowGaps ? "guide" : guide}
               reducedMotion={reducedMotion}
               onSelect={onSelect}
               onHover={setHovered}
@@ -121,7 +124,7 @@ export function CarpetLayout({ room, change, busy, issue }: Props) {
                 }}
               >
                 <span className="block mx-auto size-12 lg:size-20 mb-1">
-                  <Pattern design={design} />
+                  <Pattern design={design} small />
                 </span>
                 Fit view
               </button>
@@ -137,6 +140,15 @@ export function CarpetLayout({ room, change, busy, issue }: Props) {
                   Rotate
                 </button>
               </div>
+            )}
+            {canShowGaps && (
+              <button
+                className="absolute top-3 right-3 flex items-center gap-2 min-h-11 px-4 rounded-full cursor-pointer bg-canvas text-xs font-semibold text-forest-950 shadow-card aria-pressed:bg-forest-800 aria-pressed:text-white"
+                aria-pressed={guide === "gaps"}
+                onClick={() => setGuide(guide === "gaps" ? "guide" : "gaps")}
+              >
+                <ScanSearch size={16} /> {guide === "gaps" ? "Hide gaps" : "Show gaps"}
+              </button>
             )}
             <div className="zoom-buttons" role="group" aria-label="Board zoom">
               <button
@@ -161,7 +173,7 @@ export function CarpetLayout({ room, change, busy, issue }: Props) {
               <div className="dock-label flex items-center justify-between px-1">
                 <span aria-live="polite">{PALETTE[color].flower}</span>
                 <span className="text-xs text-forest-700 tabular-nums">
-                  {painted} / {design.sections.length} filled
+                  {painted} / {design.sections.length.toLocaleString("en-US")} filled
                 </span>
               </div>
               <ColorPalette selected={color} onSelect={setColor} compact />
@@ -178,7 +190,7 @@ export function CarpetLayout({ room, change, busy, issue }: Props) {
                     </button>
                   ))}
                 </div>
-                <button aria-pressed={showTarget} onClick={() => setShowTarget((v) => !v)}>
+                <button aria-pressed={showTarget} onClick={togglePreview}>
                   {showTarget ? <EyeOff size={16} /> : <Eye size={16} />} Preview
                 </button>
                 <button onClick={() => setMobileStatsOpen(true)}>
@@ -195,7 +207,7 @@ export function CarpetLayout({ room, change, busy, issue }: Props) {
                 <ColorPalette selected={color} onSelect={setColor} />
                 <SectionHint section={hovered} />
                 <button
-                  onClick={() => setShowTarget((v) => !v)}
+                  onClick={togglePreview}
                   className={`flex w-full items-center justify-center gap-2 rounded-full border px-4 py-2.5 text-sm font-semibold transition-all cursor-pointer ${
                     showTarget
                       ? "border-forest-400 bg-mint-50/70 text-forest-900 shadow-sm"

@@ -1,7 +1,8 @@
 import * as THREE from "three";
 import { useEffect, useMemo } from "react";
 import { useThree } from "@react-three/fiber";
-import { flowerImages, type Surface } from "../lib/flowerImages";
+import type { Surface } from "../lib/surfaces";
+import { flowerImages } from "../lib/flowerImages";
 
 // Physical widths in design coordinates. One full marigold is about 3% of the board.
 const widths: Record<Surface, number> = { marigolds: 182, jasmine: 149, rose: 178, leaves: 146 };

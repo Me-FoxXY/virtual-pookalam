@@ -132,7 +132,3 @@ export function buildTileGeometry(section: Section): THREE.BufferGeometry {
   geo.computeVertexNormals();
   return geo;
 }
-
-export function buildAllGeometries(sections: Section[]) {
-  return new Map(sections.map((s) => [s.id, buildTileGeometry(s)]));
-}
