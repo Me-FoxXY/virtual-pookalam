@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "test:camera": "tsx scripts/check-camera.ts",
     "test:designs": "tsx scripts/check-designs.ts",
     "test:rooms": "tsx scripts/check-rooms.ts",
     "db:deploy": "prisma migrate deploy",

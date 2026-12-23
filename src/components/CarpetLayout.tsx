@@ -4,7 +4,8 @@ import { Pattern } from "./Pattern";
 import { RoomBar } from "./RoomBar";
 import { getDesign } from "../lib/designs";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { PookkalamScene, type ViewPreset } from "../three/PookkalamScene";
+import { PookkalamScene } from "../three/PookkalamScene";
+import type { ViewPreset, DragMode, BoardZoom } from "../three/boardCamera";
 import type { useRoom } from "../hooks/useRoom";
 import { useReducedMotion } from "../hooks/useReducedMotion";
 
@@ -19,7 +20,7 @@ import { FlowerLegend } from "./FlowerLegend";
 import { ConfirmPopover, type PendingPaint } from "./ConfirmPopover";
 import { CompletionOverlay } from "./CompletionOverlay";
 import { Toast } from "./Toast";
-import { Eye, EyeOff, X, BarChart3, Minus, Plus } from "lucide-react";
+import { Eye, EyeOff, X, BarChart3, Minus, Plus, Move, Rotate3D } from "lucide-react";
 
 type Session = ReturnType<typeof useRoom>;
 type Props = Omit<Session, "room"> & { room: NonNullable<Session["room"]> };
@@ -41,10 +42,11 @@ export function CarpetLayout({ room, change, busy, issue }: Props) {
   const [hovered, setHovered] = useState<Section | null>(null);
   const painted = useCarpetStore((s) => s.painted);
   const [zoomRequest, setZoomRequest] = useState<{ factor: number } | null>(null);
-  const [fitRequest, fit] = useState(0);
-  const [zoom, setZoom] = useState<"fit" | "close" | "max">("fit");
+  const [dragMode, setDragMode] = useState<DragMode>("move");
+  const [zoom, setZoom] = useState<BoardZoom>("fit");
   const zoomed = zoom !== "fit";
-  const [view, setView] = useState<ViewPreset>("top");
+  const [view, setView] = useState<{ preset: ViewPreset; fit: boolean }>({ preset: "top", fit: true });
+  const changeView = (preset: ViewPreset) => setView({ preset, fit: false });
   const [showTarget, setShowTarget] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [completionDismissed, setCompletionDismissed] = useState(false);
@@ -96,7 +98,7 @@ export function CarpetLayout({ room, change, busy, issue }: Props) {
         <div className="board-layout absolute inset-0 z-10">
           <div className="board-stage">
             <PookkalamScene
-              fitRequest={fitRequest}
+              dragMode={dragMode}
               zoomRequest={zoomRequest}
               zoomed={zoomed}
               onZoom={setZoom}
@@ -114,8 +116,8 @@ export function CarpetLayout({ room, change, busy, issue }: Props) {
               <button
                 className="absolute top-3 left-3 cursor-pointer rounded-2xl bg-canvas p-2 font-semibold text-xs text-forest-950 shadow-card"
                 onClick={() => {
-                  setView("top");
-                  fit((n) => n + 1);
+                  setView({ preset: "top", fit: true });
+                  setDragMode("move");
                 }}
               >
                 <span className="block mx-auto size-12 lg:size-20 mb-1">
@@ -123,6 +125,18 @@ export function CarpetLayout({ room, change, busy, issue }: Props) {
                 </span>
                 Fit view
               </button>
+            )}
+            {zoomed && (
+              <div className="drag-mode" role="group" aria-label="Drag to move or rotate">
+                <button aria-pressed={dragMode === "move"} onClick={() => setDragMode("move")}>
+                  <Move size={16} />
+                  Move
+                </button>
+                <button aria-pressed={dragMode === "rotate"} onClick={() => setDragMode("rotate")}>
+                  <Rotate3D size={17} />
+                  Rotate
+                </button>
+              </div>
             )}
             <div className="zoom-buttons" role="group" aria-label="Board zoom">
               <button
@@ -157,8 +171,8 @@ export function CarpetLayout({ room, change, busy, issue }: Props) {
                     <button
                       key={v}
                       className="capitalize"
-                      aria-pressed={view === v}
-                      onClick={() => setView(v)}
+                      aria-pressed={view.preset === v}
+                      onClick={() => changeView(v)}
                     >
                       {v}
                     </button>
@@ -191,7 +205,7 @@ export function CarpetLayout({ room, change, busy, issue }: Props) {
                   {showTarget ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                   {showTarget ? "Hide finished preview" : "Preview finished design"}
                 </button>
-                <ViewPresets view={view} onChange={setView} />
+                <ViewPresets view={view.preset} onChange={changeView} />
                 <div className="h-px bg-forest-100" />
                 <FlowerLegend />
                 <div className="h-px bg-forest-100" />
