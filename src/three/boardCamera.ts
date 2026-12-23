@@ -6,10 +6,10 @@ export type DragMode = "move" | "rotate";
 export type BoardZoom = "fit" | "close" | "max";
 
 // Orbit the top of the petals so the selected detail stays under the camera.
-export const BOARD_CENTRE = new Vector3(0, 0.31, 0);
+export const BOARD_CENTRE = new Vector3(0, 0.49, 0);
 const directions = {
   top: new Vector3(0, 17, 0.01),
-  tilted: new Vector3(0, 12, 13),
+  tilted: new Vector3(0, 13, 12),
   angled: new Vector3(12, 8.5, 12),
 };
 

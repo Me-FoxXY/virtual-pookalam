@@ -8,7 +8,7 @@ import { hexOf, ghostHexOf, previewHexOf } from "../lib/palette";
 
 interface TileProps {
   section: Section;
-  geometry: THREE.ExtrudeGeometry;
+  geometry: THREE.BufferGeometry;
   textures: Record<Surface, THREE.Texture>;
   selected: boolean;
   showTarget: boolean;
@@ -113,7 +113,7 @@ export const Tile = memo(function Tile({
       if (a.pop) {
         // Satisfying 3D Flower Blooming Bounce
         // Local Z is the height of the flower, even when the board is tilted.
-        mesh.scale.z = 1 + Math.sin(Math.PI * a.t) * 0.75;
+        mesh.scale.z = 1 + Math.sin(Math.PI * a.t) * 0.32;
 
         // Radiant Golden Sparkle Emissive Flash
         mat.emissive.copy(GOLD_FLASH).lerp(a.to, a.t);
@@ -182,6 +182,7 @@ export const Tile = memo(function Tile({
       <meshStandardMaterial
         ref={matRef}
         color={targetHex}
+        vertexColors
         roughness={0.9}
         metalness={0}
         bumpMap={texture}

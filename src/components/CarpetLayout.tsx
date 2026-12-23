@@ -45,7 +45,7 @@ export function CarpetLayout({ room, change, busy, issue }: Props) {
   const [dragMode, setDragMode] = useState<DragMode>("move");
   const [zoom, setZoom] = useState<BoardZoom>("fit");
   const zoomed = zoom !== "fit";
-  const [view, setView] = useState<{ preset: ViewPreset; fit: boolean }>({ preset: "top", fit: true });
+  const [view, setView] = useState<{ preset: ViewPreset; fit: boolean }>({ preset: "tilted", fit: true });
   const changeView = (preset: ViewPreset) => setView({ preset, fit: false });
   const [showTarget, setShowTarget] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -174,7 +174,7 @@ export function CarpetLayout({ room, change, busy, issue }: Props) {
                       aria-pressed={view.preset === v}
                       onClick={() => changeView(v)}
                     >
-                      {v}
+                      {v === "tilted" ? "3D" : v}
                     </button>
                   ))}
                 </div>
