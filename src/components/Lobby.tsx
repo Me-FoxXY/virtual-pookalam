@@ -5,6 +5,7 @@ import { festivals } from "../lib/festivals";
 import { patterns } from "../lib/designs";
 import { send, messageFor } from "../lib/api";
 import { Pattern } from "./Pattern";
+import { FallingLeaves } from "./FallingLeaves";
 import "./lobby.css";
 
 function Blossom() {
@@ -69,6 +70,7 @@ export function Lobby({ invite, issue }: { invite: string; issue: string }) {
   }
   return (
     <main className="lobby scroll-slim">
+      <FallingLeaves />
       <header>
         <div className="wordmark">
           <Blossom />

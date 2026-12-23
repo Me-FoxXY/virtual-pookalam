@@ -1,4 +1,5 @@
 .lobby {
+  isolation: isolate;
   height: 100%;
   overflow: auto;
   display: flex;
@@ -471,5 +472,78 @@
   }
   .festival-choices {
     gap: 5px;
+  }
+}
+
+/* A separate layer keeps the decoration behind the design and form. */
+.falling-leaves {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  user-select: none;
+  overflow: hidden;
+  --sway: clamp(12px, 1.8vw, 34px);
+}
+.falling-leaves span {
+  position: absolute;
+  top: -36px;
+  translate: -50% 0;
+  color: #6d963f;
+  animation: leaf-fall linear infinite;
+}
+.falling-leaves .gold {
+  color: #f6a314;
+}
+.falling-leaves .coral {
+  color: #de6432;
+}
+.falling-leaves svg {
+  animation: leaf-sway 6s ease-in-out infinite alternate;
+  animation-delay: inherit;
+}
+.falling-leaves span:nth-child(even) svg {
+  animation-direction: alternate-reverse;
+  animation-duration: 4.5s;
+}
+@keyframes leaf-fall {
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  14%,
+  84% {
+    opacity: 0.62;
+  }
+  100% {
+    transform: translateY(calc(100lvh + 72px));
+    opacity: 0;
+  }
+}
+@keyframes leaf-sway {
+  0% {
+    transform: translateX(calc(-1 * var(--sway))) rotate(-42deg) rotateY(-25deg);
+  }
+  48% {
+    transform: translateX(0) rotate(15deg) rotateY(53deg);
+  }
+  100% {
+    transform: translateX(var(--sway)) rotate(80deg) rotateY(-10deg);
+  }
+}
+@media (max-width: 800px) {
+  .falling-leaves {
+    --sway: 6px;
+  }
+  .falling-leaves svg {
+    scale: 0.72;
+  }
+  .falling-leaves span:nth-child(n + 5) {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .falling-leaves {
+    display: none;
   }
 }
