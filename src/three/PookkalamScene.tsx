@@ -1,34 +1,36 @@
 import * as THREE from "three";
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { OrbitControls, ContactShadows } from "@react-three/drei";
+import { ContactShadows } from "@react-three/drei";
 import { EffectComposer, Bloom, Vignette } from "@react-three/postprocessing";
-import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import {
+  BOARD_CENTRE,
+  boardZoom,
+  cameraGoal,
+  moveCamera,
+  setBoardDrag,
+  type DragMode,
+  type ViewPreset,
+  type BoardZoom,
+} from "./boardCamera";
 import { DESIGN_RADIUS } from "../generated/pookkalam.geometry";
 import type { Section } from "../lib/types";
 import { buildAllGeometries } from "./tileGeometry";
-import { createFlowerBumpTexture } from "./flowerTexture";
+import { useFlowerTextures } from "./flowerTexture";
 import { Tile, lastTileTapTimestamp } from "./Tile";
-
-export type ViewPreset = "top" | "tilted" | "angled";
 
 const SCALE = 0.018;
 
-function getPresets(mult: number): Record<ViewPreset, { pos: THREE.Vector3; target: THREE.Vector3 }> {
-  return {
-    top: { pos: new THREE.Vector3(0, 17 * mult, 0.01), target: new THREE.Vector3(0, 0, 0) },
-    tilted: { pos: new THREE.Vector3(0, 12 * mult, 13 * mult), target: new THREE.Vector3(0, 0, 0) },
-    angled: { pos: new THREE.Vector3(12 * mult, 8.5 * mult, 12 * mult), target: new THREE.Vector3(0, 0, 0) },
-  };
-}
-
 interface SceneProps {
-  fitRequest: number;
+  dragMode: DragMode;
+  zoomRequest: { factor: number } | null;
   zoomed: boolean;
-  onZoom: (zoomed: boolean) => void;
+  compact: boolean;
+  onZoom: (zoom: BoardZoom) => void;
   sections: Section[];
   selectedId: string | null;
-  view: ViewPreset;
+  view: { preset: ViewPreset; fit: boolean };
   showTarget: boolean;
   reducedMotion: boolean;
   onSelect: (section: Section, screen: { x: number; y: number }) => void;
@@ -37,13 +39,15 @@ interface SceneProps {
 }
 
 export function PookkalamScene(props: SceneProps) {
-  const [isMobile, setIsMobile] = useState(typeof window !== "undefined" ? window.innerWidth < 768 : false);
-
-  useEffect(() => {
-    const handleResize = () => setIsMobile(window.innerWidth < 768);
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, []);
+  // Reject drags that return to the starting tile, secondary clicks and pinch releases.
+  const tap = useRef<{ x: number; y: number } | null>(null);
+  const select = useCallback<SceneProps["onSelect"]>(
+    (section, screen) => {
+      if (tap.current) props.onSelect(section, screen);
+    },
+    [props.onSelect],
+  );
+  const isMobile = props.compact;
 
   /**
    * Guard against false onPointerMissed dismissals.
@@ -63,9 +67,24 @@ export function PookkalamScene(props: SceneProps) {
 
   return (
     <Canvas
-      frameloop={props.view === "top" ? "demand" : "always"}
-      shadows
-      dpr={[1, isMobile ? 1.25 : 1.6]}
+      onPointerDownCapture={(e) => {
+        tap.current = e.button === 0 && e.isPrimary ? { x: e.clientX, y: e.clientY } : null;
+      }}
+      onPointerMoveCapture={(e) => {
+        const start = tap.current;
+        if (
+          start &&
+          Math.hypot(e.clientX - start.x, e.clientY - start.y) > (e.pointerType === "touch" ? 10 : 5)
+        )
+          tap.current = null;
+      }}
+      onPointerCancelCapture={() => {
+        tap.current = null;
+      }}
+      frameloop={props.view.preset === "top" || props.zoomed ? "demand" : "always"}
+      flat
+      shadows={!isMobile}
+      dpr={[1, isMobile ? 1.75 : 1.6]}
       camera={{
         position: [0, 28, 0.01],
         fov: isMobile ? 50 : 42,
@@ -74,19 +93,16 @@ export function PookkalamScene(props: SceneProps) {
       }}
       onPointerMissed={handlePointerMissed}
       gl={{ antialias: true, powerPreference: "high-performance" }}
-      onCreated={({ gl }) => {
-        gl.toneMappingExposure = 1.08;
-      }}
     >
       <color attach="background" args={["#15171f"]} />
 
-      <ambientLight intensity={1.65} />
+      <ambientLight intensity={2.05} />
       <hemisphereLight args={["#cfd6ff", "#2a2130", 0.6]} />
       <directionalLight
         position={[9, 17, 7]}
         intensity={2.45}
-        castShadow
-        shadow-mapSize={isMobile ? [1024, 1024] : [2048, 2048]}
+        castShadow={!isMobile}
+        shadow-mapSize={[2048, 2048]}
         shadow-camera-left={-14}
         shadow-camera-right={14}
         shadow-camera-top={14}
@@ -97,24 +113,34 @@ export function PookkalamScene(props: SceneProps) {
       <pointLight position={[9, 5, -10]} intensity={0.3} color="#5865f2" />
 
       <Suspense fallback={null}>
-        <Carpet {...props} />
-        <ContactShadows
-          frames={1}
-          position={[0, -0.02, 0]}
-          opacity={0.6}
-          scale={28}
-          blur={2.6}
-          far={14}
-          resolution={1024}
-        />
+        <Carpet {...props} onSelect={select} />
+        {!isMobile && (
+          <ContactShadows
+            frames={1}
+            position={[0, -0.02, 0]}
+            opacity={0.6}
+            scale={28}
+            blur={2.6}
+            far={14}
+            resolution={1024}
+          />
+        )}
       </Suspense>
 
       <SceneControls {...props} />
 
-      <EffectComposer enableNormalPass={false}>
-        <Bloom intensity={0.42} luminanceThreshold={0.68} luminanceSmoothing={0.9} mipmapBlur radius={0.65} />
-        <Vignette offset={0.28} darkness={0.55} eskil={false} />
-      </EffectComposer>
+      {!isMobile && (
+        <EffectComposer enableNormalPass={false}>
+          <Bloom
+            intensity={0.15}
+            luminanceThreshold={0.68}
+            luminanceSmoothing={0.9}
+            mipmapBlur
+            radius={0.65}
+          />
+          <Vignette offset={0.28} darkness={0.55} eskil={false} />
+        </EffectComposer>
+      )}
     </Canvas>
   );
 }
@@ -122,13 +148,12 @@ export function PookkalamScene(props: SceneProps) {
 function Carpet({ sections, selectedId, showTarget, reducedMotion, onSelect, onHover }: SceneProps) {
   const floorTap = useRef<{ x: number; y: number; time: number } | null>(null);
   const geometries = useMemo(() => buildAllGeometries(sections), [sections]);
-  const bumpMap = useMemo(() => createFlowerBumpTexture(), []);
+  const textures = useFlowerTextures();
   useEffect(
     () => () => {
       geometries.forEach((g) => g.dispose());
-      bumpMap.dispose();
     },
-    [geometries, bumpMap],
+    [geometries],
   );
 
   return (
@@ -185,7 +210,7 @@ function Carpet({ sections, selectedId, showTarget, reducedMotion, onSelect, onH
           key={s.id}
           section={s}
           geometry={geometries.get(s.id)!}
-          bumpMap={bumpMap}
+          textures={textures}
           selected={selectedId === s.id}
           showTarget={showTarget}
           reducedMotion={reducedMotion}
@@ -197,91 +222,90 @@ function Carpet({ sections, selectedId, showTarget, reducedMotion, onSelect, onH
   );
 }
 
-function SceneControls({ view, reducedMotion, fitRequest, zoomed, onZoom }: SceneProps) {
-  const controls = useRef<OrbitControlsImpl>(null);
-  const { camera, invalidate } = useThree();
-  const tweening = useRef(true);
-  const [autoRotate, setAutoRotate] = useState(!reducedMotion);
-  const idleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const size = useThree((state) => state.size);
+function SceneControls({ compact, view, reducedMotion, zoomRequest, zoomed, dragMode, onZoom }: SceneProps) {
+  const camera = useThree((s) => s.camera);
+  const canvas = useThree((s) => s.gl.domElement);
+  const invalidate = useThree((s) => s.invalidate);
+  const size = useThree((s) => s.size);
+  // The native controller resumes one-finger drags when a pinch ends.
+  const orbit = useMemo(() => new OrbitControls(camera), [camera]);
+  const goal = useRef<ReturnType<typeof cameraGoal> | null>(null);
+  const previousView = useRef<typeof view | null>(null);
+  const idleUntil = useRef(0);
   const mult =
     (10.4 / (17 * Math.tan(THREE.MathUtils.degToRad((camera as THREE.PerspectiveCamera).fov / 2)))) *
     Math.max(1, size.height / size.width);
-  const presets = useMemo(() => getPresets(mult), [mult]);
 
   useEffect(() => {
-    tweening.current = true;
+    orbit.connect(canvas);
+    orbit.enableDamping = !reducedMotion;
+    orbit.dampingFactor = 0.17;
+    orbit.screenSpacePanning = false;
+    orbit.maxPolarAngle = THREE.MathUtils.degToRad(75);
+    orbit.autoRotateSpeed = 0.45;
+    orbit.cursor.copy(BOARD_CENTRE);
+    const start = () => {
+      goal.current = null;
+      orbit.autoRotate = false;
+      idleUntil.current = Infinity;
+    };
+    const end = () => {
+      idleUntil.current = performance.now() + 4500;
+    };
+    orbit.addEventListener("start", start);
+    orbit.addEventListener("end", end);
+    return () => {
+      orbit.removeEventListener("start", start);
+      orbit.removeEventListener("end", end);
+      orbit.dispose();
+    };
+  }, [orbit, canvas, reducedMotion]);
+
+  useEffect(() => {
+    function changed() {
+      const zoom = boardZoom(orbit);
+      setBoardDrag(orbit, zoom, dragMode);
+      onZoom(zoom);
+      invalidate();
+    }
+    orbit.addEventListener("change", changed);
+    setBoardDrag(orbit, boardZoom(orbit), dragMode);
+    return () => orbit.removeEventListener("change", changed);
+  }, [orbit, dragMode, onZoom, invalidate]);
+
+  useEffect(() => {
+    const reset = !previousView.current || (view !== previousView.current && view.fit);
+    previousView.current = view;
+    goal.current = cameraGoal(orbit, view.preset, mult, compact, reset);
+    orbit.autoRotate = false;
+    idleUntil.current = performance.now() + 4500;
     invalidate();
-    setAutoRotate(false);
-  }, [view, mult, invalidate, fitRequest]);
+  }, [orbit, view, mult, compact, invalidate]);
+
+  useEffect(() => {
+    if (!zoomRequest) return;
+    goal.current = null;
+    orbit.autoRotate = false;
+    idleUntil.current = performance.now() + 4500;
+    const offset = camera.position.clone().sub(orbit.target);
+    offset.setLength(
+      THREE.MathUtils.clamp(offset.length() * zoomRequest.factor, orbit.minDistance, orbit.maxDistance),
+    );
+    camera.position.copy(orbit.target).add(offset);
+    orbit.update();
+    invalidate();
+  }, [zoomRequest, orbit, camera, invalidate]);
 
   useFrame((_, dt) => {
-    if (!tweening.current) return;
-    invalidate();
-    const goal = presets[view];
-    const k = reducedMotion ? 1 : Math.min(1, dt * 5);
-    camera.position.lerp(goal.pos, k);
-    controls.current?.target.lerp(goal.target, k);
-    controls.current?.update();
-    if (camera.position.distanceTo(goal.pos) < 0.06) {
-      tweening.current = false;
-      if (!reducedMotion) armIdle();
+    const next = goal.current;
+    if (next) {
+      const done = moveCamera(orbit, next, reducedMotion ? 1 : Math.min(1, dt * 7));
+      if (done) goal.current = null;
+      invalidate();
     }
-  });
-
-  const armIdle = () => {
-    if (idleTimer.current) clearTimeout(idleTimer.current);
-    idleTimer.current = setTimeout(() => setAutoRotate(true), 4500);
-  };
-
-  useEffect(
-    () => () => {
-      if (idleTimer.current) clearTimeout(idleTimer.current);
-    },
-    [],
-  );
-
-  return (
-    <OrbitControls
-      ref={controls}
-      makeDefault
-      enableDamping
-      dampingFactor={0.17}
-      enablePan={zoomed}
-      screenSpacePanning={false}
-      mouseButtons={{
-        LEFT: zoomed ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE,
-        MIDDLE: THREE.MOUSE.DOLLY,
-        RIGHT: THREE.MOUSE.ROTATE,
-      }}
-      minDistance={mult * 3.5}
-      onChange={() => {
-        const orbit = controls.current;
-        if (!orbit) return;
-        const distance = camera.position.distanceTo(orbit.target);
-        // Keep the centre of a close-up inside the carpet. Re-centre when zooming out.
-        const maxOffset = Math.min(9, Math.max(0, (presets[view].pos.length() - distance) * 0.78));
-        if (orbit.target.length() > maxOffset) {
-          camera.position.sub(orbit.target);
-          orbit.target.clampLength(0, maxOffset);
-          camera.position.add(orbit.target);
-        }
-        onZoom(distance < presets[view].pos.length() * 0.91 || orbit.target.length() > 0.1);
-      }}
-      maxDistance={Math.max(45, mult * 22)}
-      maxPolarAngle={Math.PI / 2.05}
-      touches={{ ONE: zoomed ? THREE.TOUCH.PAN : THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN }}
-      autoRotate={!zoomed && view !== "top" && autoRotate && !reducedMotion}
-      autoRotateSpeed={0.45}
-      onStart={() => {
-        tweening.current = false;
-        setAutoRotate(false);
-        if (idleTimer.current) clearTimeout(idleTimer.current);
-      }}
-      onEnd={() => {
-        if (!reducedMotion) armIdle();
-      }}
-    />
-  );
+    orbit.autoRotate =
+      !next && !zoomed && view.preset !== "top" && !reducedMotion && performance.now() > idleUntil.current;
+    orbit.update(dt);
+  }, -1);
+  return null;
 }

@@ -1,4 +1,4 @@
-import type { ViewPreset } from "../three/PookkalamScene";
+import type { ViewPreset } from "../three/boardCamera";
 
 const OPTIONS: { key: ViewPreset; label: string }[] = [
   { key: "top", label: "Top" },
@@ -31,7 +31,7 @@ export function ViewPresets({ view, onChange }: Props) {
         ))}
       </div>
       <p className="mt-1.5 text-xs font-semibold text-ink-soft/70">
-        Scroll to zoom · drag to move when zoomed
+        Scroll to zoom · choose Move or Rotate to drag
       </p>
     </div>
   );

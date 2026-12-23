@@ -1,4 +1,4 @@
-import { petalSurface } from "../lib/petalSurface";
+import petalUrl from "../flowers/marigolds.webp";
 import { useRef, useState, type FormEvent } from "react";
 import { ArrowRight, ChevronLeft, ChevronRight, CircleHelp, Flower2, X } from "lucide-react";
 import { patterns } from "../lib/designs";
@@ -6,7 +6,6 @@ import { send, messageFor } from "../lib/api";
 import { Pattern } from "./Pattern";
 import "./lobby.css";
 
-const petalUrl = petalSurface().toDataURL();
 function Blossom() {
   return (
     <svg width="36" height="36" viewBox="-20 -20 40 40" aria-hidden="true">
@@ -74,7 +73,7 @@ export function Lobby({ invite, issue }: { invite: string; issue: string }) {
         </button>
       </header>
       <section className="welcome">
-        <div className="showcase">
+        <div className={join ? "showcase joining" : "showcase"}>
           <div className="art">
             <Pattern design={join ? patterns[0].detailed : design} />
             <span
@@ -228,8 +227,8 @@ export function Lobby({ invite, issue }: { invite: string; issue: string }) {
           </li>
           <li>Copy the room link to invite others. Anyone with the code can join an unlocked room.</li>
           <li>
-            Choose a colour and tap a petal to fill it. Zoom in to paint smaller details, drag to move around,
-            then tap Fit view to return.
+            Choose a colour and tap a petal to fill it. Zoom in, then choose Move or Rotate and drag. Tap Fit
+            view to see the whole design.
           </li>
           <li>
             Fill every petal together. If you repaint one, it counts towards your score instead of the
