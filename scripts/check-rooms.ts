@@ -61,6 +61,7 @@ await outsider(festival, "", { since: before.revision }, 401);
 await Promise.all(
   guests.map((g, i) =>
     g(festival, "paint", {
+      expectedVersion: 0,
       generation: 0,
       sectionId: largest.sections[largest.sections.length - 1 - i].id,
       color: "white",
@@ -70,7 +71,10 @@ await Promise.all(
 const after = await host(festival, "", { since: before.revision });
 assert.equal(after.cells.length, guests.length);
 assert.equal(new Set(after.cells.map((cell) => cell.filledBy)).size, guests.length);
-await host(festival, "paint", { generation: 0, sectionId: after.cells[0].sectionId, color: "red" });
+const replace = { generation: 0, sectionId: after.cells[0].sectionId, color: "red" };
+await host(festival, "paint", { ...replace, expectedVersion: 0 }, 409);
+await host(festival, "paint", { ...replace, expectedVersion: 1 });
+await guests[0](festival, "paint", { ...replace, color: "pink", expectedVersion: 1 }, 409);
 const repainted = await guests[0](festival);
 assert.equal(repainted.cells.length, guests.length);
 assert.equal(repainted.cells.find((c) => c.sectionId === after.cells[0].sectionId)?.color, "red");

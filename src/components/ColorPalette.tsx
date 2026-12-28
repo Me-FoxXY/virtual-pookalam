@@ -1,19 +1,31 @@
-import { Check } from "lucide-react";
+import { Check, Flower2 } from "lucide-react";
 import { swatchStyle } from "../lib/flowerImages";
 import { PALETTE, PALETTE_ORDER, type PaletteColor } from "../lib/palette";
 
 interface Props {
-  selected: PaletteColor;
-  onSelect: (c: PaletteColor) => void;
-  compact?: boolean;
+  selected: PaletteColor | null;
+  onSelect: (c: PaletteColor | null) => void;
+  progress?: string;
 }
 
-export function ColorPalette({ selected, onSelect, compact }: Props) {
+export function ColorPalette({ selected, onSelect, progress }: Props) {
+  const compact = !!progress;
   return (
     <div>
-      {!compact && (
-        <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-forest-700">Your flower</h3>
-      )}
+      <div className="brush-controls">
+        <button
+          type="button"
+          className="match-design"
+          aria-pressed={selected === null}
+          onClick={() => onSelect(null)}
+        >
+          <Flower2 size={16} /> Match design
+        </button>
+        <span aria-live="polite">
+          {selected ? PALETTE[selected].flower : "Tap to fill"}
+          {progress && <small>{progress}</small>}
+        </span>
+      </div>
       <div
         role="group"
         aria-label="Choose a flower"
@@ -25,6 +37,7 @@ export function ColorPalette({ selected, onSelect, compact }: Props) {
           return (
             <button
               key={c}
+              title={p.flower}
               aria-label={p.flower}
               aria-pressed={active}
               onClick={() => onSelect(c)}
@@ -46,7 +59,6 @@ export function ColorPalette({ selected, onSelect, compact }: Props) {
           );
         })}
       </div>
-      {!compact && <p className="mt-3 text-sm font-semibold text-forest-900">{PALETTE[selected].flower}</p>}
     </div>
   );
 }

@@ -155,6 +155,16 @@ async function change(req: Req, code: string, body: Record<string, unknown>, nam
         const color = body.color as PaletteColor;
         if (!PALETTE_COLORS.includes(color) || !hasSection(room.designId, sectionId))
           throw new Problem(400, "Unknown petal or colour.");
+        // Compare under the room lock so simultaneous taps cannot silently
+        // replace another player's flowers. Older clients omit expectedVersion.
+        if (body.expectedVersion !== undefined) {
+          const cell = await tx.roomCell.findUnique({
+            where: { roomCode_sectionId: { roomCode: code, sectionId } },
+            select: { version: true },
+          });
+          if (body.expectedVersion !== (cell?.version ?? 0))
+            throw new Problem(409, "This area just changed. Tap again to repaint.");
+        }
         if (me.lastPaint && Date.now() - me.lastPaint.getTime() < 200)
           throw new Problem(429, "Please slow down.");
         await tx.participant.update({ where: { id: me.id }, data: { lastPaint: new Date() } });

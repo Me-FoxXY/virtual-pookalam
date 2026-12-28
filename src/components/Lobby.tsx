@@ -287,8 +287,8 @@ export function Lobby({ invite, issue }: { invite: string; issue: string }) {
           </li>
           <li>Copy the room link to invite others. Anyone with the code can join an unlocked room.</li>
           <li>
-            Choose a colour and tap a petal to fill it. Zoom in, then choose Move or Rotate and drag. Tap Fit
-            view to see the whole design.
+            Tap an empty area to match the design, or choose a flower first to use your own colour. Zoom in,
+            then choose Move or Rotate and drag. Tap Fit view to see the whole design.
           </li>
           <li>
             Fill every petal together. If you repaint one, it counts towards your score instead of the

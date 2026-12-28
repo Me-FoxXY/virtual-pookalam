@@ -16,6 +16,7 @@ import {
 } from "./boardCamera";
 import { DESIGN_RADIUS } from "../generated/pookkalam.geometry";
 import type { Section } from "../lib/types";
+import type { Stroke, PaintPoint } from "../hooks/usePainting";
 import { FlowerBeds } from "./FlowerBeds";
 
 const SCALE = 0.018;
@@ -27,11 +28,12 @@ interface SceneProps {
   compact: boolean;
   onZoom: (zoom: BoardZoom) => void;
   sections: Section[];
+  strokes: ReadonlyMap<string, Stroke>;
   selectedId: string | null;
   view: { preset: ViewPreset; fit: boolean };
   guide: "guide" | "preview" | "gaps";
   reducedMotion: boolean;
-  onSelect: (section: Section, screen: { x: number; y: number }) => void;
+  onSelect: (section: Section, point: PaintPoint) => void;
   onHover: (section: Section | null) => void;
   onBackgroundClick: () => void;
 }
@@ -40,8 +42,8 @@ export function PookkalamScene(props: SceneProps) {
   // Reject drags that return to the starting tile, secondary clicks and pinch releases.
   const tap = useRef<{ x: number; y: number } | null>(null);
   const select = useCallback<SceneProps["onSelect"]>(
-    (section, screen) => {
-      if (tap.current) props.onSelect(section, screen);
+    (section, point) => {
+      if (tap.current) props.onSelect(section, point);
     },
     [props.onSelect],
   );
@@ -128,7 +130,7 @@ export function PookkalamScene(props: SceneProps) {
   );
 }
 
-function Carpet({ sections, selectedId, guide, reducedMotion, onSelect, onHover }: SceneProps) {
+function Carpet({ sections, strokes, selectedId, guide, reducedMotion, onSelect, onHover }: SceneProps) {
   const floorTap = useRef<{ x: number; y: number; time: number } | null>(null);
   return (
     <group rotation-x={-Math.PI / 2} scale={SCALE}>
@@ -140,8 +142,8 @@ function Carpet({ sections, selectedId, guide, reducedMotion, onSelect, onHover 
           floorTap.current = { x: e.clientX, y: e.clientY, time: e.timeStamp };
         }}
         onPointerUp={(e) => {
-          // A touch in a narrow seam can miss both meshes. Offer the nearest
-          // petal for confirmation, while leaving larger gaps and drags alone.
+          // A touch in a narrow seam can miss both meshes. Use the nearest
+          // petal while leaving larger gaps and drags alone.
           const tap = floorTap.current;
           floorTap.current = null;
           if (
@@ -173,7 +175,7 @@ function Carpet({ sections, selectedId, guide, reducedMotion, onSelect, onHover 
               }
             }
           }
-          if (closest) onSelect(closest, { x: e.clientX, y: e.clientY });
+          if (closest) onSelect(closest, { x: local.x, y: local.y });
         }}
       >
         <circleGeometry args={[DESIGN_RADIUS + 17, 160]} />
@@ -189,6 +191,7 @@ function Carpet({ sections, selectedId, guide, reducedMotion, onSelect, onHover 
       </mesh>
       <FlowerBeds
         sections={sections}
+        strokes={strokes}
         selectedId={selectedId}
         guide={guide}
         reducedMotion={reducedMotion}

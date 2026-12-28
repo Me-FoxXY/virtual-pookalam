@@ -96,7 +96,24 @@ for (const design of festivals) {
   tiles.forEach((_, i) => pick(i));
   tiles[0].surface = tiles[0].surface === "leaves" ? "rose" : "leaves";
   board.regroup();
-  board.tint(0, new THREE.Color("red"), 1.25);
+  const original = positions.array.slice();
+  const red = new THREE.Color("red");
+  const fill = board.startFill(0, samples[0], new THREE.Color("blue"), red);
+  const colours = geometry.getAttribute("color");
+  fill(0);
+  assert.equal(colours.getX(0), 0);
+  fill(0.48);
+  assert(
+    positions.array.some((z, i) => z > original[i]),
+    "loose petals must lift",
+  );
+  assert.deepEqual(positions.array.slice(tiles[1].first * 3), original.slice(tiles[1].first * 3));
+  pick(0);
+  fill(1);
+  assert.deepEqual(positions.array, original, "all petals should settle back into place");
+  const painted = colours.array.slice();
+  board.tint(0, red);
+  assert.deepEqual(colours.array, painted, "the animated fill must end in the actual paint colour");
   pick(0);
   pick(tiles.length - 1);
   // Compare angled views against Three's exhaustive raycast on the same

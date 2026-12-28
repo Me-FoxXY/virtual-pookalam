@@ -34,7 +34,6 @@ export function buildBoard(sections: Section[]) {
     const count = part.getIndex()!.count;
     part.computeBoundingBox();
     const box = part.boundingBox!;
-    box.max.z *= 1.32;
     const section = sections[i];
     const solid = part.groups[2].start;
     const blocks = [];
@@ -45,7 +44,6 @@ export function buildBoard(sections: Section[]) {
       if (bounds !== box) {
         for (let k = offset; k < stop; k++)
           bounds.expandByPoint(vertex.fromBufferAttribute(position, index.getX(start + k)));
-        bounds.max.z *= 1.32;
       }
       blocks.push({ offset, stop, bounds });
     }
@@ -53,7 +51,7 @@ export function buildBoard(sections: Section[]) {
       section,
       box,
       first,
-      scale: 1,
+      petalStart: part.userData.petalStart as number,
       vertices: part.getAttribute("position").count,
       indices: index.array.slice(start, start + count),
       start,
@@ -118,7 +116,7 @@ export function buildBoard(sections: Section[]) {
     if (selected >= 0) hits.push({ object: this, instanceId: selected, distance: nearest, point });
   }
 
-  function tint(i: number, tone: THREE.Color, scale = 1) {
+  function tint(i: number, tone: THREE.Color) {
     const tile = tiles[i];
     const { first, vertices } = tile;
     for (let v = first; v < first + vertices; v++) {
@@ -126,12 +124,44 @@ export function buildBoard(sections: Section[]) {
     }
     color.addUpdateRange(first * 3, vertices * 3);
     color.needsUpdate = true;
-    if (tile.scale !== scale) {
-      tile.scale = scale;
-      for (let v = first; v < first + vertices; v++) position.setZ(v, height[v] * scale);
-      position.addUpdateRange(first * 3, vertices * 3);
-      position.needsUpdate = true;
-    }
   }
-  return { geometry, tiles, regroup, raycast, tint };
+  // Store timing only for active fills. A loose petal's seven vertices travel
+  // together, so the petal settles as one piece instead of stretching.
+  function startFill(i: number, origin: { x: number; y: number }, from: THREE.Color, to: THREE.Color) {
+    const { first, vertices, petalStart } = tiles[i];
+    const delay = new Float32Array(vertices);
+    let farthest = 1;
+    for (let k = 0; k < vertices; k++) {
+      const v = first + k;
+      const distance = Math.hypot(position.getX(v) - origin.x, position.getY(v) - origin.y);
+      delay[k] = distance;
+      farthest = Math.max(farthest, distance);
+    }
+    for (let k = 0; k < vertices; k++) {
+      const loose = k >= petalStart;
+      if (loose && (k - petalStart) % 7 !== 0) delay[k] = delay[k - 1];
+      else delay[k] = (0.56 * delay[k]) / farthest + (loose ? 0.1 * (0.5 + 0.5 * Math.sin(k * 39.3)) : 0);
+    }
+    const source = from;
+    const tone = new THREE.Color();
+    return (t: number) => {
+      for (let k = 0; k < vertices; k++) {
+        const v = first + k;
+        const p = THREE.MathUtils.smoothstep(t - delay[k], 0, 0.34);
+        tone.copy(source).lerp(to, p);
+        const settle = 4 * p * (1 - p);
+        const light = shade[v] * (1 + 0.16 * settle);
+        color.setXYZ(v, tone.r * light, tone.g * light, tone.b * light);
+        if (k >= petalStart)
+          position.setZ(v, height[v] + settle * (5 + 3 * Math.sin(Math.floor((k - petalStart) / 7))));
+      }
+      color.addUpdateRange(first * 3, vertices * 3);
+      color.needsUpdate = true;
+      if (vertices > petalStart) {
+        position.addUpdateRange((first + petalStart) * 3, (vertices - petalStart) * 3);
+        position.needsUpdate = true;
+      }
+    };
+  }
+  return { geometry, tiles, regroup, raycast, tint, startFill };
 }

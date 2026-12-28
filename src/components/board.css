@@ -142,10 +142,6 @@
     width: 100%;
     justify-content: space-around;
   }
-  .dock-label {
-    flex-direction: column;
-    align-items: start;
-  }
 }
 
 .drag-mode {
@@ -180,6 +176,101 @@
     padding: 0 9px;
   }
   .drag-mode svg {
+    display: none;
+  }
+}
+
+.brush-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 14px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-forest-800);
+}
+.match-design {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  flex-shrink: 0;
+  padding: 0 11px;
+  min-height: 42px;
+  border-radius: 24px;
+  background: var(--color-forest-50);
+  border: 1px solid var(--color-forest-200);
+  font-weight: 700;
+  cursor: pointer;
+}
+.match-design[aria-pressed="true"] {
+  color: white;
+  background: var(--color-forest-800);
+  border-color: transparent;
+}
+.paint-dock .brush-controls {
+  margin: 0 0 4px;
+}
+.paint-dock .brush-controls > span {
+  display: grid;
+  text-align: right;
+  line-height: 1.35;
+}
+.paint-dock .brush-controls small {
+  font-size: 11px;
+  font-weight: 500;
+}
+.replace-flowers {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 72px;
+  width: min(382px, calc(100% - 16px));
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 5px 8px 12px;
+  border-radius: 18px;
+  background: var(--color-canvas);
+  box-shadow: 0 6px 28px #11090355;
+  color: var(--color-forest-900);
+  font-size: 12px;
+}
+.replacement-swatch {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px #0002;
+}
+.replace-flowers button {
+  display: grid;
+  place-items: center;
+  min-width: 42px;
+  min-height: 44px;
+  cursor: pointer;
+  border-radius: 14px;
+}
+.replace-flowers button.replace {
+  padding: 0 14px;
+  color: white;
+  background: var(--color-forest-800);
+  font-weight: 700;
+}
+@media (480px <= width < 64rem) and (height < 500px) {
+  .paint-dock .brush-controls {
+    flex-direction: column;
+    gap: 4px;
+  }
+  .paint-dock .brush-controls > span {
+    text-align: center;
+  }
+}
+@media (width < 360px) {
+  .match-design {
+    padding-inline: 8px;
+  }
+  .replacement-swatch {
     display: none;
   }
 }

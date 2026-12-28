@@ -1,7 +1,8 @@
 import * as THREE from "three";
 import { memo, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
-import type { Section, CellState } from "../lib/types";
+import type { Stroke, PaintPoint } from "../hooks/usePainting";
+import type { Section } from "../lib/types";
 import { useCarpetStore } from "../lib/carpetStore";
 import { hexOf, ghostHexOf, previewHexOf } from "../lib/palette";
 import { surfaceOf } from "../lib/surfaces";
@@ -10,10 +11,11 @@ import { buildBoard, surfaces } from "./boardGeometry";
 
 interface Props {
   sections: Section[];
+  strokes: ReadonlyMap<string, Stroke>;
   selectedId: string | null;
   guide: "guide" | "preview" | "gaps";
   reducedMotion: boolean;
-  onSelect: (section: Section, screen: { x: number; y: number }) => void;
+  onSelect: (section: Section, point: PaintPoint) => void;
   onHover: (section: Section | null) => void;
 }
 const highlight = new THREE.Color("#ffd489");
@@ -22,6 +24,7 @@ const flash = new THREE.Color("#fff2a8");
 export const FlowerBeds = memo(function FlowerBeds({
   sections,
   selectedId,
+  strokes,
   guide,
   reducedMotion,
   onSelect,
@@ -35,10 +38,11 @@ export const FlowerBeds = memo(function FlowerBeds({
   const states = useMemo(
     () =>
       board.tiles.map(() => ({
-        cell: undefined as CellState | undefined,
+        fill: "",
         key: "",
         tone: new THREE.Color(),
         t: 1,
+        animate: null as ReturnType<typeof board.startFill> | null,
       })),
     [board],
   );
@@ -49,13 +53,20 @@ export const FlowerBeds = memo(function FlowerBeds({
     let resort = false;
     board.tiles.forEach((tile, i) => {
       const { section } = tile;
-      const cell = cells.get(section.id);
+      const stroke = strokes.get(section.id);
+      const cell = stroke ?? cells.get(section.id);
       const picked = selectedId === section.id;
       const key = (picked ? "selected" : "") + (cell && guide !== "gaps" ? "painted" : guide);
       const state = states[i];
-      if (state.key === key && state.cell === cell) return;
-      const painted = !!cell && state.key !== "" && cell !== state.cell;
-      state.cell = cell;
+      const fill = cell?.color ?? "";
+      // When the server echoes our stroke, keep the same animation running.
+      if (state.key === key && state.fill === fill && !(reducedMotion && state.animate)) return;
+      const painted = !!cell && state.key !== "" && state.fill !== fill;
+      state.animate?.(1);
+      state.animate = null;
+      active.delete(i);
+      const previous = painted && !reducedMotion ? state.tone.clone() : null;
+      state.fill = fill;
       state.key = key;
       const surface = surfaceOf[cell?.color ?? section.correctColor];
       if (surface !== tile.surface) {
@@ -75,26 +86,28 @@ export const FlowerBeds = memo(function FlowerBeds({
         );
       }
       if (picked) state.tone.lerp(highlight, 0.56);
-      state.t = painted && !reducedMotion ? 0 : 1;
-      if (state.t === 0) active.add(i);
-      else active.delete(i);
-      board.tint(i, state.tone);
+      if (previous) {
+        const [x, y] = section.centroid;
+        state.animate = board.startFill(i, stroke?.point ?? { x, y }, previous, state.tone);
+        state.t = 0;
+        active.add(i);
+      } else board.tint(i, state.tone);
     });
     if (resort) board.regroup();
     invalidate();
-  }, [board, states, active, cells, selectedId, guide, reducedMotion, invalidate]);
+  }, [board, states, active, cells, strokes, selectedId, guide, reducedMotion, invalidate]);
 
   // A single frame callback animates just the sections currently blooming.
-  const tone = useMemo(() => new THREE.Color(), []);
   useFrame((_, dt) => {
     if (!active.size) return;
     for (const i of active) {
       const state = states[i];
-      state.t = Math.min(1, state.t + Math.min(dt, 0.08) / 0.75);
-      const pulse = Math.sin(Math.PI * state.t);
-      tone.copy(state.tone).lerp(flash, 0.65 * pulse);
-      board.tint(i, tone, 1 + 0.32 * pulse);
-      if (state.t === 1) active.delete(i);
+      state.t = Math.min(1, state.t + Math.min(dt, 0.07) / 0.54);
+      state.animate?.(state.t);
+      if (state.t === 1) {
+        active.delete(i);
+        state.animate = null;
+      }
     }
     invalidate();
   });
@@ -113,7 +126,8 @@ export const FlowerBeds = memo(function FlowerBeds({
         const down = start.current;
         start.current = null;
         if (!down || e.instanceId !== down.id || e.timeStamp - down.time > 500) return;
-        onSelect(sections[down.id], { x: e.clientX, y: e.clientY });
+        const local = e.object.worldToLocal(e.point.clone());
+        onSelect(sections[down.id], { x: local.x, y: local.y });
       }}
       onPointerMove={(e) => {
         e.stopPropagation();

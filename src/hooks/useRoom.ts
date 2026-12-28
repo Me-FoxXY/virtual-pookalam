@@ -55,6 +55,7 @@ export function useRoom(code: string) {
         }
         await refresh();
       } catch (e) {
+        if (e instanceof RoomError && e.status === 409) await refresh();
         return messageFor(e);
       } finally {
         setBusy(false);
