@@ -11,6 +11,7 @@ Created by [Me-FoxXY](https://github.com/Me-FoxXY).
 - Tap an empty area to fill it with its suggested flower. Choose a swatch to paint with your own colour, or select **Match design** to return to the suggested colours. Replacing a different player’s flowers requires confirmation. For small petals, select **Top** and zoom in. Use **Move** to reach the edges, **Rotate** to change direction and select **Fit view** on the thumbnail to see the whole design. The finished preview shows the suggested colours for empty sections.
 - Each room has its own progress and leaderboard. Repainting transfers credit for that section to its latest painter.
 - Open the people menu to see participants. Hosts can lock entry, remove a guest, reset the painting or permanently close the room.
+- The lobby remembers the last name you used successfully in this browser. Edit it to use a different name in a new room or select **Forget saved name** to clear the suggestion. This does not change existing room memberships.
 - Leaving keeps your identity on the same browser for up to 30 days from entry. Save the link before leaving. Clearing cookies or switching devices loses the host credential. Names are reserved per room.
 - The participant list records people who joined and have not explicitly left. Closing a browser tab does not signal departure. Removal blocks that guest session. Lock the room to prevent new guests joining with another browser.
 

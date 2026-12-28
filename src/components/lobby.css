@@ -241,6 +241,26 @@
   font-size: 16px;
   width: 100%;
 }
+.name-field {
+  position: relative;
+}
+.name-field:has(.forget-name) input {
+  padding-right: 46px;
+}
+.forget-name {
+  position: absolute;
+  right: 1px;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  color: #586354;
+}
+.forget-name:hover {
+  color: #ac351e;
+}
 .room-input {
   letter-spacing: 0.18em;
 }
@@ -318,10 +338,20 @@
 .festival-choices button:hover {
   border-color: #285739;
 }
-.welcome form > p[role="alert"] {
+/* Keep the centred form and submit button still as feedback appears. */
+#entry-error {
+  display: grid;
+  align-items: center;
+  min-height: max(26px, 2lh);
+  font-size: 13px;
+  line-height: 1.35;
+  font-weight: 600;
   color: #ac351e;
-  font-size: 14px;
-  margin-top: 12px;
+}
+@media (max-width: 380px) {
+  #entry-error {
+    font-size: 12px;
+  }
 }
 .lobby .primary {
   width: 100%;
@@ -331,7 +361,6 @@
   border-radius: 14px;
   background: #164832;
   color: white;
-  margin-top: calc(var(--space) + 4px);
   box-shadow: 0 7px 16px #193f3017;
 }
 .lobby .primary:hover {
@@ -485,7 +514,7 @@
     text-align: center;
     font-size: 32px;
   }
-  .welcome form > p:not([role="alert"]) {
+  .welcome form > p {
     display: none;
   }
   .lobby .primary {
@@ -670,7 +699,7 @@
     text-align: center;
   }
   .eyebrow,
-  .welcome form > p:not([role="alert"]) {
+  .welcome form > p {
     display: none;
   }
   .choices {

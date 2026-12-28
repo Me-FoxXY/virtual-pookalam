@@ -3,7 +3,8 @@ import { useRef, useState, type FormEvent } from "react";
 import { ArrowRight, ChevronLeft, ChevronRight, CircleHelp, Flower2, Pause, Play, X } from "lucide-react";
 import { festivals } from "../lib/festivals";
 import { patterns } from "../lib/designs";
-import { send, messageFor } from "../lib/api";
+import { rememberName, savedName } from "../lib/displayName";
+import { send, messageFor, RoomError } from "../lib/api";
 import { Pattern } from "./Pattern";
 import { FallingLeaves } from "./FallingLeaves";
 import "./lobby.css";
@@ -30,11 +31,13 @@ export function Lobby({ invite, issue }: { invite: string; issue: string }) {
   const [paused, setPaused] = useState(false);
   const [join, setJoin] = useState(!!invite);
   const [code, setCode] = useState(invite);
-  const [name, setName] = useState("");
+  const [remembered, setRemembered] = useState(savedName);
+  const [name, setName] = useState(remembered);
+  const nameInput = useRef<HTMLInputElement>(null);
   const [standardIndex, setStandardIndex] = useState(0);
   const [festivalIndex, setFestivalIndex] = useState(0);
   const [invalid, setInvalid] = useState<"name" | "code" | null>(null);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(issue);
   const [busy, setBusy] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const [size, setSize] = useState<"classic" | "detailed" | "festival">("detailed");
@@ -48,10 +51,10 @@ export function Lobby({ invite, issue }: { invite: string; issue: string }) {
     const field = !name.trim() ? "name" : join && !/^[A-HJ-NP-Z2-9]{6}$/.test(code.trim()) ? "code" : null;
     setInvalid(field);
     if (field) {
-      setError(
-        field === "name" ? "Enter your name to continue." : "Enter the six-character code from your host.",
-      );
-      e.currentTarget.querySelector<HTMLInputElement>('[name="' + field + '"]')?.focus();
+      setError(field === "name" ? "Enter your name to continue." : "Enter a valid 6-character room code.");
+      e.currentTarget
+        .querySelector<HTMLInputElement>('[name="' + field + '"]')
+        ?.focus({ preventScroll: true });
       return;
     }
     setBusy(true);
@@ -60,6 +63,10 @@ export function Lobby({ invite, issue }: { invite: string; issue: string }) {
       const result = await send(join ? "join" : "create", { name, code: code.trim(), designId: design.id });
       location.assign("/?room=" + result.code);
     } catch (err) {
+      if (join && err instanceof RoomError) {
+        if (err.status === 409) setInvalid("name");
+        if (err.status === 404 || err.status === 410) setInvalid("code");
+      }
       setError(messageFor(err));
       setBusy(false);
     }
@@ -180,9 +187,11 @@ export function Lobby({ invite, issue }: { invite: string; issue: string }) {
               Join room
             </button>
           </div>
-          <label>
-            Your name
+          <div className="name-field">
+            <label htmlFor="display-name">Your name</label>
             <input
+              id="display-name"
+              ref={nameInput}
               required
               name="name"
               autoCapitalize="words"
@@ -196,7 +205,25 @@ export function Lobby({ invite, issue }: { invite: string; issue: string }) {
               value={name}
               onChange={(e) => setName(e.target.value)}
             />
-          </label>
+            {remembered && name === remembered && (
+              <button
+                className="forget-name"
+                type="button"
+                title="Forget saved name"
+                aria-label="Forget saved name"
+                onClick={() => {
+                  rememberName("");
+                  setRemembered("");
+                  setName("");
+                  setError("");
+                  setInvalid(null);
+                  nameInput.current?.focus({ preventScroll: true });
+                }}
+              >
+                <X size={16} />
+              </button>
+            )}
+          </div>
           {join ? (
             <label>
               Room code
@@ -259,11 +286,9 @@ export function Lobby({ invite, issue }: { invite: string; issue: string }) {
               </fieldset>
             </>
           )}
-          {(error || (join && issue)) && (
-            <p id="entry-error" role="alert">
-              {error || issue}
-            </p>
-          )}
+          <div id="entry-error" role="alert">
+            {error}
+          </div>
           <button disabled={busy} className="primary">
             {busy ? "Opening…" : join ? "Join room" : "Create room"} <ArrowRight size={19} />
           </button>
