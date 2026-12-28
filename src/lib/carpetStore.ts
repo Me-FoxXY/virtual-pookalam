@@ -27,7 +27,14 @@ export const useCarpetStore = create<CarpetStore>((set, get) => ({
         current?.code === room.code && current.generation === room.generation && old?.version === c.version;
       cells.set(
         c.sectionId,
-        unchanged ? old : { color: c.color, version: c.version, filledByName: names.get(c.filledBy) ?? null },
+        unchanged
+          ? old
+          : {
+              color: c.color,
+              version: c.version,
+              filledBy: c.filledBy,
+              filledByName: names.get(c.filledBy) ?? null,
+            },
       );
     }
     set({ room, cells, painted: cells.size, total: getDesign(room.designId)!.sections.length });

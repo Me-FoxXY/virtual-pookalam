@@ -24,5 +24,6 @@ export interface CellState {
   color: PaletteColor;
   /** Monotonic version — the single source of truth for reconciliation. */
   version: number;
+  filledBy: string;
   filledByName: string | null;
 }

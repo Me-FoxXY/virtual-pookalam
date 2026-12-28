@@ -19,7 +19,7 @@ export function ProgressMeter() {
         />
       </div>
       <p className="mt-1 text-xs font-semibold text-ink-soft/80">
-        {painted} of {total} areas coloured together
+        {painted} of {total.toLocaleString("en-US")} areas coloured together
       </p>
     </div>
   );

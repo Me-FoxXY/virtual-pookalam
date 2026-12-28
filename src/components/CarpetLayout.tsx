@@ -10,17 +10,18 @@ import type { useRoom } from "../hooks/useRoom";
 import { useReducedMotion } from "../hooks/useReducedMotion";
 
 import type { Section } from "../lib/types";
-import { PALETTE, type PaletteColor } from "../lib/palette";
+import { PALETTE } from "../lib/palette";
 import { ColorPalette } from "./ColorPalette";
 import { SectionHint } from "./SectionHint";
 import { ViewPresets } from "./ViewPresets";
 import { ProgressMeter } from "./ProgressMeter";
 import { Leaderboard } from "./Leaderboard";
 import { FlowerLegend } from "./FlowerLegend";
-import { ConfirmPopover, type PendingPaint } from "./ConfirmPopover";
+import { usePainting } from "../hooks/usePainting";
+import { swatchStyle } from "../lib/flowerImages";
 import { CompletionOverlay } from "./CompletionOverlay";
 import { Toast } from "./Toast";
-import { Eye, EyeOff, X, BarChart3, Minus, Plus, Move, Rotate3D } from "lucide-react";
+import { Eye, EyeOff, X, BarChart3, Minus, Plus, Move, Rotate3D, ScanSearch } from "lucide-react";
 
 type Session = ReturnType<typeof useRoom>;
 type Props = Omit<Session, "room"> & { room: NonNullable<Session["room"]> };
@@ -37,8 +38,6 @@ export function CarpetLayout({ room, change, busy, issue }: Props) {
   const user = room.members.find((m) => m.id === room.me)!;
   const design = getDesign(room.designId)!;
   const reducedMotion = useReducedMotion();
-  const [color, setColor] = useState<PaletteColor>("orange");
-  const [pending, setPending] = useState<PendingPaint | null>(null);
   const [hovered, setHovered] = useState<Section | null>(null);
   const painted = useCarpetStore((s) => s.painted);
   const [zoomRequest, setZoomRequest] = useState<{ factor: number } | null>(null);
@@ -47,7 +46,10 @@ export function CarpetLayout({ room, change, busy, issue }: Props) {
   const zoomed = zoom !== "fit";
   const [view, setView] = useState<{ preset: ViewPreset; fit: boolean }>({ preset: "tilted", fit: true });
   const changeView = (preset: ViewPreset) => setView({ preset, fit: false });
-  const [showTarget, setShowTarget] = useState(false);
+  const [guide, setGuide] = useState<"guide" | "preview" | "gaps">("guide");
+  const canShowGaps = design.difficulty === "Festival" && painted > 0 && painted < design.sections.length;
+  const showTarget = guide === "preview";
+  const togglePreview = () => setGuide(showTarget ? "guide" : "preview");
   const [toast, setToast] = useState<string | null>(null);
   const [completionDismissed, setCompletionDismissed] = useState(false);
   const [mobileStatsOpen, setMobileStatsOpen] = useState(false);
@@ -68,30 +70,25 @@ export function CarpetLayout({ room, change, busy, issue }: Props) {
     toastTimer.current = setTimeout(() => setToast(null), 2600);
   }, []);
 
-  const onSelect = useCallback((section: Section, screen: { x: number; y: number }) => {
-    lastSelectTime.current = Date.now();
-    setPending({ section, screen });
-  }, []);
-
-  const onBackgroundClick = useCallback(() => {
-    // Suppress background clicks shortly after a tile tap.
-    // onPointerMissed on the Canvas fires independently of mesh events
-    // and can race ahead in the same event loop tick.
-    if (Date.now() - lastSelectTime.current < 500) return;
-    setPending(null);
-  }, []);
-
-  const onConfirm = useCallback(async () => {
-    if (!pending || busy) return;
-    const target = pending;
-    setPending(null);
-    const error = await change("paint", { sectionId: target.section.id, color });
-    if (error) showToast(error);
-  }, [pending, color, change, showToast, busy]);
+  const { brush, choose, strokes, select, replacement, paint, cancel } = usePainting(change, showToast);
+  const onSelect = useCallback<typeof select>(
+    (section, point) => {
+      lastSelectTime.current = Date.now();
+      if (guide === "preview") setGuide("guide");
+      select(section, point);
+    },
+    [select, guide],
+  );
 
   return (
     <div data-compact={compact || undefined} className="relative h-full w-full overflow-hidden flex flex-col">
-      <RoomBar room={room} change={change} busy={busy} notify={showToast} name={design.name} />
+      <RoomBar
+        room={room}
+        change={change}
+        busy={busy || strokes.size > 0}
+        notify={showToast}
+        name={design.name}
+      />
 
       {/* Main View Container */}
       <div className="relative flex-1 w-full min-h-0 overflow-hidden bg-[#15171f]">
@@ -104,14 +101,38 @@ export function CarpetLayout({ room, change, busy, issue }: Props) {
               onZoom={setZoom}
               compact={compact}
               sections={design.sections}
-              selectedId={pending?.section.id ?? null}
+              strokes={strokes}
+              selectedId={replacement?.sectionId ?? null}
               view={view}
-              showTarget={showTarget}
+              guide={guide === "gaps" && !canShowGaps ? "guide" : guide}
               reducedMotion={reducedMotion}
               onSelect={onSelect}
               onHover={setHovered}
-              onBackgroundClick={onBackgroundClick}
+              onBackgroundClick={() => {
+                if (Date.now() - lastSelectTime.current > 500) cancel();
+              }}
             />
+            {replacement && (
+              <div role="group" aria-label="Replace flowers" className="replace-flowers">
+                <span
+                  className="replacement-swatch"
+                  style={{
+                    backgroundColor: PALETTE[replacement.color].hex,
+                    ...swatchStyle(replacement.color),
+                  }}
+                />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate">Painted by {replacement.painter}</span>
+                  <strong className="block truncate">{PALETTE[replacement.color].flower}</strong>
+                </span>
+                <button className="replace" onClick={() => void paint(replacement)}>
+                  Replace
+                </button>
+                <button aria-label="Cancel repaint" onClick={cancel}>
+                  <X size={18} />
+                </button>
+              </div>
+            )}
             {zoomed && (
               <button
                 className="absolute top-3 left-3 cursor-pointer rounded-2xl bg-canvas p-2 font-semibold text-xs text-forest-950 shadow-card"
@@ -121,7 +142,7 @@ export function CarpetLayout({ room, change, busy, issue }: Props) {
                 }}
               >
                 <span className="block mx-auto size-12 lg:size-20 mb-1">
-                  <Pattern design={design} />
+                  <Pattern design={design} small />
                 </span>
                 Fit view
               </button>
@@ -137,6 +158,15 @@ export function CarpetLayout({ room, change, busy, issue }: Props) {
                   Rotate
                 </button>
               </div>
+            )}
+            {canShowGaps && (
+              <button
+                className="absolute top-3 right-3 flex items-center gap-2 min-h-11 px-4 rounded-full cursor-pointer bg-canvas text-xs font-semibold text-forest-950 shadow-card aria-pressed:bg-forest-800 aria-pressed:text-white"
+                aria-pressed={guide === "gaps"}
+                onClick={() => setGuide(guide === "gaps" ? "guide" : "gaps")}
+              >
+                <ScanSearch size={16} /> {guide === "gaps" ? "Hide gaps" : "Show gaps"}
+              </button>
             )}
             <div className="zoom-buttons" role="group" aria-label="Board zoom">
               <button
@@ -158,13 +188,15 @@ export function CarpetLayout({ room, change, busy, issue }: Props) {
 
           {compact ? (
             <div className="paint-dock">
-              <div className="dock-label flex items-center justify-between px-1">
-                <span aria-live="polite">{PALETTE[color].flower}</span>
-                <span className="text-xs text-forest-700 tabular-nums">
-                  {painted} / {design.sections.length} filled
-                </span>
-              </div>
-              <ColorPalette selected={color} onSelect={setColor} compact />
+              <ColorPalette
+                selected={brush}
+                onSelect={choose}
+                progress={
+                  strokes.size
+                    ? "Saving…"
+                    : painted + " / " + design.sections.length.toLocaleString("en-US") + " filled"
+                }
+              />
               <div className="dock-tools">
                 <div className="flex rounded-full bg-forest-950/5">
                   {(["top", "tilted", "angled"] as const).map((v) => (
@@ -178,7 +210,7 @@ export function CarpetLayout({ room, change, busy, issue }: Props) {
                     </button>
                   ))}
                 </div>
-                <button aria-pressed={showTarget} onClick={() => setShowTarget((v) => !v)}>
+                <button aria-pressed={showTarget} onClick={togglePreview}>
                   {showTarget ? <EyeOff size={16} /> : <Eye size={16} />} Preview
                 </button>
                 <button onClick={() => setMobileStatsOpen(true)}>
@@ -192,10 +224,10 @@ export function CarpetLayout({ room, change, busy, issue }: Props) {
               <div className="space-y-5">
                 <ProgressMeter />
                 <div className="h-px bg-forest-100" />
-                <ColorPalette selected={color} onSelect={setColor} />
+                <ColorPalette selected={brush} onSelect={choose} />
                 <SectionHint section={hovered} />
                 <button
-                  onClick={() => setShowTarget((v) => !v)}
+                  onClick={togglePreview}
                   className={`flex w-full items-center justify-center gap-2 rounded-full border px-4 py-2.5 text-sm font-semibold transition-all cursor-pointer ${
                     showTarget
                       ? "border-forest-400 bg-mint-50/70 text-forest-900 shadow-sm"
@@ -256,15 +288,6 @@ export function CarpetLayout({ room, change, busy, issue }: Props) {
         </div>
       </div>
 
-      <ConfirmPopover
-        pending={pending}
-        isMobile={compact}
-        color={color}
-        onChangeColor={setColor}
-        busy={busy}
-        onConfirm={onConfirm}
-        onCancel={() => setPending(null)}
-      />
       <CompletionOverlay dismissed={completionDismissed} onClose={() => setCompletionDismissed(true)} />
       <Toast message={toast || issue} />
     </div>

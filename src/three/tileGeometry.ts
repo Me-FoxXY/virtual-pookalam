@@ -81,6 +81,7 @@ export function buildTileGeometry(section: Section): THREE.BufferGeometry {
     }
   }
   const walls = indices.length;
+  const petalStart = positions.length / 3;
 
   // Scatter cupped petals by surface area, independent of triangle density.
   // Bake them into each coloured section so paint and animation use one draw call.
@@ -126,13 +127,10 @@ export function buildTileGeometry(section: Section): THREE.BufferGeometry {
   geo.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
   geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
   geo.setIndex(indices);
+  geo.userData.petalStart = petalStart;
   geo.addGroup(0, cap);
   geo.addGroup(cap, walls - cap);
   geo.addGroup(walls, indices.length - walls);
   geo.computeVertexNormals();
   return geo;
-}
-
-export function buildAllGeometries(sections: Section[]) {
-  return new Map(sections.map((s) => [s.id, buildTileGeometry(s)]));
 }

@@ -16,7 +16,10 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
   return result;
 }
 
-export const readRoom = (code: string) => request<Snapshot>("/api/room?code=" + encodeURIComponent(code));
+export const readRoom = (code: string, since?: number) =>
+  request<Snapshot | { unchanged: true }>(
+    "/api/room?code=" + encodeURIComponent(code) + (since === undefined ? "" : "&since=" + since),
+  );
 export const send = (action: RoomAction, data: Record<string, unknown>) =>
   request<{ code: string }>("/api/room", {
     method: "POST",
