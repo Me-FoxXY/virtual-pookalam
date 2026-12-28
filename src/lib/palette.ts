@@ -2,8 +2,7 @@
  * The fixed traditional-flower palette, transcribed from the reference
  * "Atham Pookalam Color Key & Required Flowers" chart.
  *
- * These keys ARE the Postgres `palette_color` enum values — keep the two in
- * sync (see supabase/migrations/0001_init.sql). This file is imported by both
+ * Keep these keys in sync with the Prisma PaletteColor enum. This file is imported by both
  * the build-time generator and the React app, so colours never drift.
  */
 export const PALETTE = {
@@ -61,7 +60,10 @@ function hexToRgb(hex: string): [number, number, number] {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 function rgbToHex(r: number, g: number, b: number): string {
-  const c = (v: number) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0");
+  const c = (v: number) =>
+    Math.max(0, Math.min(255, Math.round(v)))
+      .toString(16)
+      .padStart(2, "0");
   return `#${c(r)}${c(g)}${c(b)}`;
 }
 function mixHex(a: string, b: string, t: number): string {
@@ -76,12 +78,12 @@ function mixHex(a: string, b: string, t: number): string {
  * guide. Painting then "lights it up" to the vivid colour.
  */
 export function ghostHexOf(color: PaletteColor): string {
-  return mixHex(hexOf(color), GHOST_BASE, 0.76);
+  return mixHex(hexOf(color), GHOST_BASE, 0.46);
 }
 
 /** Stronger preview of the target colour, used by the "show finished" toggle. */
 export function previewHexOf(color: PaletteColor): string {
-  return mixHex(hexOf(color), GHOST_BASE, 0.28);
+  return mixHex(hexOf(color), GHOST_BASE, 0.05);
 }
 
 /**

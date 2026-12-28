@@ -2,7 +2,7 @@ import type { PaletteColor } from "./palette";
 
 /** One colourable region of the Pookkalam. Emitted by the generator. */
 export interface Section {
-  /** Stable id, e.g. "petalOuter-07". Identical in geometry + DB seed. */
+  /** Stable id, e.g. "petalOuter-07". Scoped to a design. */
   id: string;
   /** Concentric ring index, 0 = centre. */
   ring: number;
@@ -14,6 +14,7 @@ export interface Section {
   correctColor: PaletteColor;
   /** Closed polygon outline in 2D design units (centre at origin). */
   shape: [number, number][];
+  holes?: [number, number][][];
   /** Centroid in design units — animation origin + label anchor. */
   centroid: [number, number];
 }
@@ -23,7 +24,6 @@ export interface CellState {
   color: PaletteColor;
   /** Monotonic version — the single source of truth for reconciliation. */
   version: number;
+  filledBy: string;
   filledByName: string | null;
-  /** True while an optimistic local write awaits server confirmation. */
-  pending?: boolean;
 }

@@ -1,5 +1,5 @@
 /**
- * Build-time generator — the SINGLE SOURCE OF TRUTH for the Pookkalam.
+ * Build-time generator — traditional Pookalam.
  *
  * Recreates a traditional Onam Athapookkalam (see the reference photo) as
  * crisp vector geometry, from the centre out:
@@ -10,7 +10,6 @@
  * Emits:
  *   - src/generated/pookkalam.geometry.ts   (SECTIONS: Section[])
  *   - src/generated/preview.svg             (flat top-down colour preview)
- * The Prisma seed (prisma/seed.ts) reads SECTIONS directly, so ids never drift.
  *
  * Run with:  npm run generate
  */

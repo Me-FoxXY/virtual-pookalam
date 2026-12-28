@@ -1,6 +1,3 @@
-// Prisma Postgres schema for Virtual Atham.
-// After editing: `npm run db:push` (create tables) then `npm run db:seed`.
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -24,37 +21,51 @@ enum PaletteColor {
   red
 }
 
-/// Immutable carpet definition (seeded from the generated geometry).
-model Section {
-  id           String       @id
-  ring         Int
-  band         String
-  code         String
-  correctColor PaletteColor
-  cell         Cell?
+model Room {
+  code       String        @id
+  designId   String
+  locked     Boolean       @default(false)
+  closed     Boolean       @default(false)
+  generation Int           @default(0)
+  revision   Int           @default(0)
+  createdAt  DateTime      @default(now())
+  members    Participant[]
+  cells      RoomCell[]
 }
 
-/// Mutable painted state. Absent row == un-painted.
-model Cell {
-  sectionId    String       @id
-  color        PaletteColor
-  filledBy     String // Profile.id
-  filledByName String
-  filledAt     DateTime     @default(now())
-  version      Int          @default(1)
-  section      Section      @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+model Participant {
+  id        String     @id @default(cuid())
+  roomCode  String
+  room      Room       @relation(fields: [roomCode], references: [code], onDelete: Cascade)
+  name      String
+  nameKey   String
+  digest    String     @unique
+  host      Boolean    @default(false)
+  active    Boolean    @default(true)
+  removed   Boolean    @default(false)
+  lastPaint DateTime?
+  cells     RoomCell[]
 
-  @@index([filledBy])
-  @@index([filledAt])
+  @@unique([roomCode, nameKey])
+  @@unique([roomCode, id])
 }
 
-/// A signed-in Discord member.
-model Profile {
-  id           String    @id @default(cuid())
-  discordId    String    @unique
-  name         String
-  avatarUrl    String?
-  paintCount   Int       @default(0)
-  lastActionAt DateTime?
-  createdAt    DateTime  @default(now())
+model RoomCell {
+  roomCode    String
+  sectionId   String
+  color       PaletteColor
+  filledBy    String
+  version     Int          @default(1)
+  room        Room         @relation(fields: [roomCode], references: [code], onDelete: Cascade)
+  participant Participant  @relation(fields: [roomCode, filledBy], references: [roomCode, id])
+
+  @@id([roomCode, sectionId])
+}
+
+model EntryLimit {
+  key      String   @id
+  attempts Int      @default(1)
+  expires  DateTime
+
+  @@index([expires])
 }

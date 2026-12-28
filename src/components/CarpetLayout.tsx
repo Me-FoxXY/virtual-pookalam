@@ -1,51 +1,66 @@
+import "./board.css";
+import { useCarpetStore } from "../lib/carpetStore";
+import { Pattern } from "./Pattern";
+import { RoomBar } from "./RoomBar";
+import { getDesign } from "../lib/designs";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { PookkalamScene, type ViewPreset } from "../three/PookkalamScene";
-import { startCarpet } from "../lib/polling";
-import { usePaint } from "../hooks/usePaint";
+import { PookkalamScene } from "../three/PookkalamScene";
+import type { ViewPreset, DragMode, BoardZoom } from "../three/boardCamera";
+import type { useRoom } from "../hooks/useRoom";
 import { useReducedMotion } from "../hooks/useReducedMotion";
-import type { AuthUser } from "../hooks/useAuth";
+
 import type { Section } from "../lib/types";
-import { type PaletteColor } from "../lib/palette";
+import { PALETTE } from "../lib/palette";
 import { ColorPalette } from "./ColorPalette";
 import { SectionHint } from "./SectionHint";
 import { ViewPresets } from "./ViewPresets";
 import { ProgressMeter } from "./ProgressMeter";
 import { Leaderboard } from "./Leaderboard";
 import { FlowerLegend } from "./FlowerLegend";
-import { ConfirmPopover, type PendingPaint } from "./ConfirmPopover";
+import { usePainting } from "../hooks/usePainting";
+import { swatchStyle } from "../lib/flowerImages";
 import { CompletionOverlay } from "./CompletionOverlay";
 import { Toast } from "./Toast";
-import { WishesPage } from "./WishesPage";
-import { Eye, EyeOff, LogOut, Heart, Palette, X, BarChart3 } from "lucide-react";
+import { Eye, EyeOff, X, BarChart3, Minus, Plus, Move, Rotate3D, ScanSearch } from "lucide-react";
 
-interface Props {
-  user: AuthUser;
-  onSignOut: () => void;
-  /** When false, skip the realtime subscription (used by dev preview). */
-  live?: boolean;
-}
-
-export function CarpetLayout({ user, onSignOut, live = true }: Props) {
+type Session = ReturnType<typeof useRoom>;
+type Props = Omit<Session, "room"> & { room: NonNullable<Session["room"]> };
+export function CarpetLayout({ room, change, busy, issue }: Props) {
+  const [compactQuery] = useState(() =>
+    window.matchMedia("(width < 48rem), (width < 64rem) and (height < 500px)"),
+  );
+  const [compact, setCompact] = useState(compactQuery.matches);
+  useEffect(() => {
+    const update = () => setCompact(compactQuery.matches);
+    compactQuery.addEventListener("change", update);
+    return () => compactQuery.removeEventListener("change", update);
+  }, [compactQuery]);
+  const user = room.members.find((m) => m.id === room.me)!;
+  const design = getDesign(room.designId)!;
   const reducedMotion = useReducedMotion();
-  const { paint, busy } = usePaint(user.name);
-
-  const [color, setColor] = useState<PaletteColor>("orange");
-  const [pending, setPending] = useState<PendingPaint | null>(null);
   const [hovered, setHovered] = useState<Section | null>(null);
-  const [view, setView] = useState<ViewPreset>("angled");
-  const [showTarget, setShowTarget] = useState(false);
+  const painted = useCarpetStore((s) => s.painted);
+  const [zoomRequest, setZoomRequest] = useState<{ factor: number } | null>(null);
+  const [dragMode, setDragMode] = useState<DragMode>("move");
+  const [zoom, setZoom] = useState<BoardZoom>("fit");
+  const zoomed = zoom !== "fit";
+  const [view, setView] = useState<{ preset: ViewPreset; fit: boolean }>({ preset: "tilted", fit: true });
+  const changeView = (preset: ViewPreset) => setView({ preset, fit: false });
+  const [guide, setGuide] = useState<"guide" | "preview" | "gaps">("guide");
+  const canShowGaps = design.difficulty === "Festival" && painted > 0 && painted < design.sections.length;
+  const showTarget = guide === "preview";
+  const togglePreview = () => setGuide(showTarget ? "guide" : "preview");
   const [toast, setToast] = useState<string | null>(null);
   const [completionDismissed, setCompletionDismissed] = useState(false);
   const [mobileStatsOpen, setMobileStatsOpen] = useState(false);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Tab state: "wishes" | "pookkalam"
-  const [activeView, setActiveView] = useState<"wishes" | "pookkalam">("wishes");
-
-  useEffect(() => {
-    if (!live) return;
-    return startCarpet();
-  }, [live]);
+  useEffect(
+    () => () => {
+      if (toastTimer.current) clearTimeout(toastTimer.current);
+    },
+    [],
+  );
 
   const lastSelectTime = useRef(0);
 
@@ -55,170 +70,164 @@ export function CarpetLayout({ user, onSignOut, live = true }: Props) {
     toastTimer.current = setTimeout(() => setToast(null), 2600);
   }, []);
 
-  const onSelect = useCallback((section: Section, screen: { x: number; y: number }) => {
-    lastSelectTime.current = Date.now();
-    setPending({ section, screen });
-  }, []);
-
-  const onBackgroundClick = useCallback(() => {
-    // Suppress background clicks shortly after a tile tap.
-    // onPointerMissed on the Canvas fires independently of mesh events
-    // and can race ahead in the same event loop tick.
-    if (Date.now() - lastSelectTime.current < 500) return;
-    setPending(null);
-  }, []);
-
-  const onConfirm = useCallback(async () => {
-    if (!pending) return;
-    const target = pending;
-    setPending(null);
-    const res = await paint(target.section.id, color);
-    if (!res.ok && res.error) showToast(res.error);
-  }, [pending, color, paint, showToast]);
+  const { brush, choose, strokes, select, replacement, paint, cancel } = usePainting(change, showToast);
+  const onSelect = useCallback<typeof select>(
+    (section, point) => {
+      lastSelectTime.current = Date.now();
+      if (guide === "preview") setGuide("guide");
+      select(section, point);
+    },
+    [select, guide],
+  );
 
   return (
-    <div className="relative h-full w-full overflow-hidden flex flex-col">
-      {/* Floating Header / Navigation Bar */}
-      <nav className="absolute left-1/2 -translate-x-1/2 top-2 sm:top-4 z-40 w-full max-w-5xl px-2.5 sm:px-4 pointer-events-none">
-        <div className="glass flex items-center justify-between rounded-full px-3.5 sm:px-5 py-2 sm:py-2.5 shadow-soft pointer-events-auto w-full">
-          {/* Logo Branding */}
-          <div className="flex items-center gap-1.5 sm:gap-2 select-none shrink-0">
-            <span className="text-lg sm:text-xl">🌼</span>
-            <div className="leading-none">
-              <span className="font-display text-xs sm:text-sm font-bold tracking-tight text-forest-950">
-                Virtual Atham
-              </span>
-              <span className="hidden md:inline-block ml-2 text-[10px] font-bold uppercase tracking-wider text-amber-800 bg-amber-100/90 px-2.5 py-0.5 rounded-full border border-amber-300 shadow-2xs">
-                Onam 2026 🌸
-              </span>
-            </div>
-          </div>
-
-          {/* Navigation Tabs */}
-          <div className="flex items-center gap-0.5 sm:gap-1 bg-forest-950/5 p-1 rounded-full text-xs">
-            <button
-              onClick={() => setActiveView("wishes")}
-              className={`flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-4 py-1 sm:py-1.5 rounded-full font-bold transition-all cursor-pointer ${
-                activeView === "wishes"
-                  ? "bg-forest-grad text-white shadow-soft"
-                  : "text-ink-soft hover:bg-forest-950/5"
-              }`}
-            >
-              <Heart className="size-3 sm:size-3.5 fill-current" /> Wishes
-            </button>
-            <button
-              onClick={() => setActiveView("pookkalam")}
-              className={`flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-4 py-1 sm:py-1.5 rounded-full font-bold transition-all cursor-pointer ${
-                activeView === "pookkalam"
-                  ? "bg-forest-grad text-white shadow-soft"
-                  : "text-ink-soft hover:bg-forest-950/5"
-              }`}
-            >
-              <Palette className="size-3 sm:size-3.5" /> Pookkalam
-            </button>
-          </div>
-
-          {/* User Profile & Sign Out */}
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-            <div className="hidden md:flex items-center gap-2">
-              {user.avatarUrl ? (
-                <img src={user.avatarUrl} alt="" className="size-7 rounded-full ring-1 ring-forest-950/10" />
-              ) : (
-                <div className="grid size-7 place-items-center rounded-full bg-forest-500 text-xs font-bold text-white">
-                  {user.name.charAt(0).toUpperCase()}
-                </div>
-              )}
-              <span className="text-xs font-semibold text-forest-900">{user.name}</span>
-            </div>
-            <button
-              onClick={onSignOut}
-              title="Sign out"
-              className="rounded-full p-1.5 text-forest-600 transition-colors hover:bg-forest-100 hover:text-forest-950 cursor-pointer"
-            >
-              <LogOut className="size-4" />
-            </button>
-          </div>
-        </div>
-      </nav>
+    <div data-compact={compact || undefined} className="relative h-full w-full overflow-hidden flex flex-col">
+      <RoomBar
+        room={room}
+        change={change}
+        busy={busy || strokes.size > 0}
+        notify={showToast}
+        name={design.name}
+      />
 
       {/* Main View Container */}
-      <div className="relative flex-1 w-full h-full overflow-hidden">
-        {/* Wishes Page Tab */}
-        {activeView === "wishes" && (
-          <div className="absolute inset-0 z-20 bg-transparent overflow-y-auto">
-            <WishesPage onEnterCanvas={() => setActiveView("pookkalam")} user={user} />
-          </div>
-        )}
-
-        {/* 3D WebGL Pookkalam Canvas */}
-        <div
-          className={`absolute inset-0 z-10 transition-opacity duration-500 ${
-            activeView === "pookkalam" ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
-          }`}
-        >
-          <PookkalamScene
-            selectedId={pending?.section.id ?? null}
-            view={view}
-            showTarget={showTarget}
-            reducedMotion={reducedMotion}
-            onSelect={onSelect}
-            onHover={setHovered}
-            onBackgroundClick={onBackgroundClick}
-          />
-
-          {/* ========================================================= */}
-          {/* MOBILE TOOLBAR & PALETTE BAR (Only on small screens)     */}
-          {/* ========================================================= */}
-          {activeView === "pookkalam" && (
-            <div className="md:hidden fixed bottom-3 inset-x-3 z-30 pointer-events-auto flex flex-col gap-2">
-              {/* Horizontal Scrollable Flower Color Swatch Bar */}
-              <div className="glass rounded-2xl p-1.5 shadow-lg border border-white/60">
-                <ColorPalette selected={color} onSelect={setColor} variant="horizontal" />
+      <div className="relative flex-1 w-full min-h-0 overflow-hidden bg-[#15171f]">
+        <div className="board-layout absolute inset-0 z-10">
+          <div className="board-stage">
+            <PookkalamScene
+              dragMode={dragMode}
+              zoomRequest={zoomRequest}
+              zoomed={zoomed}
+              onZoom={setZoom}
+              compact={compact}
+              sections={design.sections}
+              strokes={strokes}
+              selectedId={replacement?.sectionId ?? null}
+              view={view}
+              guide={guide === "gaps" && !canShowGaps ? "guide" : guide}
+              reducedMotion={reducedMotion}
+              onSelect={onSelect}
+              onHover={setHovered}
+              onBackgroundClick={() => {
+                if (Date.now() - lastSelectTime.current > 500) cancel();
+              }}
+            />
+            {replacement && (
+              <div role="group" aria-label="Replace flowers" className="replace-flowers">
+                <span
+                  className="replacement-swatch"
+                  style={{
+                    backgroundColor: PALETTE[replacement.color].hex,
+                    ...swatchStyle(replacement.color),
+                  }}
+                />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate">Painted by {replacement.painter}</span>
+                  <strong className="block truncate">{PALETTE[replacement.color].flower}</strong>
+                </span>
+                <button className="replace" onClick={() => void paint(replacement)}>
+                  Replace
+                </button>
+                <button aria-label="Cancel repaint" onClick={cancel}>
+                  <X size={18} />
+                </button>
               </div>
+            )}
+            {zoomed && (
+              <button
+                className="absolute top-3 left-3 cursor-pointer rounded-2xl bg-canvas p-2 font-semibold text-xs text-forest-950 shadow-card"
+                onClick={() => {
+                  setView({ preset: "top", fit: true });
+                  setDragMode("move");
+                }}
+              >
+                <span className="block mx-auto size-12 lg:size-20 mb-1">
+                  <Pattern design={design} small />
+                </span>
+                Fit view
+              </button>
+            )}
+            {zoomed && (
+              <div className="drag-mode" role="group" aria-label="Drag to move or rotate">
+                <button aria-pressed={dragMode === "move"} onClick={() => setDragMode("move")}>
+                  <Move size={16} />
+                  Move
+                </button>
+                <button aria-pressed={dragMode === "rotate"} onClick={() => setDragMode("rotate")}>
+                  <Rotate3D size={17} />
+                  Rotate
+                </button>
+              </div>
+            )}
+            {canShowGaps && (
+              <button
+                className="absolute top-3 right-3 flex items-center gap-2 min-h-11 px-4 rounded-full cursor-pointer bg-canvas text-xs font-semibold text-forest-950 shadow-card aria-pressed:bg-forest-800 aria-pressed:text-white"
+                aria-pressed={guide === "gaps"}
+                onClick={() => setGuide(guide === "gaps" ? "guide" : "gaps")}
+              >
+                <ScanSearch size={16} /> {guide === "gaps" ? "Hide gaps" : "Show gaps"}
+              </button>
+            )}
+            <div className="zoom-buttons" role="group" aria-label="Board zoom">
+              <button
+                aria-label="Zoom out"
+                disabled={!zoomed}
+                onClick={() => setZoomRequest({ factor: 1.6 })}
+              >
+                <Minus size={19} />
+              </button>
+              <button
+                aria-label="Zoom in"
+                disabled={zoom === "max"}
+                onClick={() => setZoomRequest({ factor: 1 / 1.6 })}
+              >
+                <Plus size={19} />
+              </button>
+            </div>
+          </div>
 
-              {/* Bottom Quick Action Bar */}
-              <div className="glass flex items-center justify-between rounded-full px-3 py-1.5 shadow-lg border border-white/60">
-                {/* 3D View Presets Pills */}
-                <div className="flex items-center gap-1 bg-forest-950/5 p-0.5 rounded-full text-xs">
+          {compact ? (
+            <div className="paint-dock">
+              <ColorPalette
+                selected={brush}
+                onSelect={choose}
+                progress={
+                  strokes.size
+                    ? "Saving…"
+                    : painted + " / " + design.sections.length.toLocaleString("en-US") + " filled"
+                }
+              />
+              <div className="dock-tools">
+                <div className="flex rounded-full bg-forest-950/5">
                   {(["top", "tilted", "angled"] as const).map((v) => (
                     <button
                       key={v}
-                      onClick={() => setView(v)}
-                      className={`px-2.5 py-1 rounded-full font-bold capitalize transition-all cursor-pointer ${
-                        view === v
-                          ? "bg-forest-950 text-white shadow-xs"
-                          : "text-forest-800 hover:bg-forest-950/10"
-                      }`}
+                      className="capitalize"
+                      aria-pressed={view.preset === v}
+                      onClick={() => changeView(v)}
                     >
-                      {v}
+                      {v === "tilted" ? "3D" : v}
                     </button>
                   ))}
                 </div>
-
-                {/* Open Mobile Stats / Leaderboard Sheet Button */}
-                <button
-                  onClick={() => setMobileStatsOpen(true)}
-                  className="flex items-center gap-1.5 rounded-full bg-forest-grad px-3.5 py-1.5 text-xs font-bold text-white shadow-soft cursor-pointer active:scale-95 transition-transform"
-                >
-                  <BarChart3 className="size-3.5" />
-                  Stats & Info
+                <button aria-pressed={showTarget} onClick={togglePreview}>
+                  {showTarget ? <EyeOff size={16} /> : <Eye size={16} />} Preview
+                </button>
+                <button onClick={() => setMobileStatsOpen(true)}>
+                  <BarChart3 size={16} />
+                  Stats
                 </button>
               </div>
             </div>
-          )}
-
-          {/* ========================================================= */}
-          {/* DESKTOP WORKSPACE SIDEBAR PANEL (Only on md+ screens)    */}
-          {/* ========================================================= */}
-          {activeView === "pookkalam" && (
-            <aside className="hidden md:block scroll-slim glass absolute top-24 bottom-4 right-4 w-[330px] rounded-4xl border border-forest-100 p-5 shadow-card overflow-y-auto z-20">
+          ) : (
+            <aside className="scroll-slim bg-canvas absolute top-4 bottom-4 right-4 w-[330px] rounded-4xl border border-forest-100 p-5 shadow-card overflow-y-auto z-20">
               <div className="space-y-5">
                 <ProgressMeter />
                 <div className="h-px bg-forest-100" />
-                <ColorPalette selected={color} onSelect={setColor} variant="grid" />
+                <ColorPalette selected={brush} onSelect={choose} />
                 <SectionHint section={hovered} />
                 <button
-                  onClick={() => setShowTarget((v) => !v)}
+                  onClick={togglePreview}
                   className={`flex w-full items-center justify-center gap-2 rounded-full border px-4 py-2.5 text-sm font-semibold transition-all cursor-pointer ${
                     showTarget
                       ? "border-forest-400 bg-mint-50/70 text-forest-900 shadow-sm"
@@ -228,7 +237,7 @@ export function CarpetLayout({ user, onSignOut, live = true }: Props) {
                   {showTarget ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                   {showTarget ? "Hide finished preview" : "Preview finished design"}
                 </button>
-                <ViewPresets view={view} onChange={setView} />
+                <ViewPresets view={view.preset} onChange={changeView} />
                 <div className="h-px bg-forest-100" />
                 <FlowerLegend />
                 <div className="h-px bg-forest-100" />
@@ -240,8 +249,8 @@ export function CarpetLayout({ user, onSignOut, live = true }: Props) {
           {/* ========================================================= */}
           {/* MOBILE STATS & INFO SHEET MODAL                          */}
           {/* ========================================================= */}
-          {activeView === "pookkalam" && mobileStatsOpen && (
-            <div className="md:hidden fixed inset-0 z-50 flex items-end justify-center pointer-events-auto">
+          {compact && mobileStatsOpen && (
+            <div className="fixed inset-0 z-50 flex items-end justify-center pointer-events-auto">
               {/* Backdrop */}
               <div
                 onClick={() => setMobileStatsOpen(false)}
@@ -253,11 +262,14 @@ export function CarpetLayout({ user, onSignOut, live = true }: Props) {
                 <div className="flex items-center justify-between pb-3 mb-4 border-b border-forest-100">
                   <div className="flex items-center gap-2">
                     <BarChart3 className="size-4 text-forest-700" />
-                    <h3 className="font-display font-bold text-forest-950 text-base">Pookkalam Stats & Legend</h3>
+                    <h3 className="font-display font-bold text-forest-950 text-base">
+                      Pookkalam Stats & Legend
+                    </h3>
                   </div>
                   <button
                     onClick={() => setMobileStatsOpen(false)}
-                    className="p-1 rounded-full text-forest-600 hover:bg-forest-100 cursor-pointer"
+                    aria-label="Close stats"
+                    className="p-3 rounded-full text-forest-600 hover:bg-forest-100 cursor-pointer"
                   >
                     <X className="size-5" />
                   </button>
@@ -265,18 +277,6 @@ export function CarpetLayout({ user, onSignOut, live = true }: Props) {
 
                 <div className="space-y-5">
                   <ProgressMeter />
-                  <div className="h-px bg-forest-100" />
-                  <button
-                    onClick={() => setShowTarget((v) => !v)}
-                    className={`flex w-full items-center justify-center gap-2 rounded-full border px-4 py-2.5 text-sm font-semibold transition-all cursor-pointer ${
-                      showTarget
-                        ? "border-forest-400 bg-mint-50/70 text-forest-900 shadow-sm"
-                        : "border-forest-950/10 text-ink-soft hover:bg-forest-100/50 hover:text-forest-900"
-                    }`}
-                  >
-                    {showTarget ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-                    {showTarget ? "Hide finished preview" : "Preview finished design"}
-                  </button>
                   <div className="h-px bg-forest-100" />
                   <FlowerLegend />
                   <div className="h-px bg-forest-100" />
@@ -288,15 +288,8 @@ export function CarpetLayout({ user, onSignOut, live = true }: Props) {
         </div>
       </div>
 
-      <ConfirmPopover
-        pending={pending}
-        color={color}
-        busy={busy}
-        onConfirm={onConfirm}
-        onCancel={() => setPending(null)}
-      />
       <CompletionOverlay dismissed={completionDismissed} onClose={() => setCompletionDismissed(true)} />
-      <Toast message={toast} />
+      <Toast message={toast || issue} />
     </div>
   );
 }
